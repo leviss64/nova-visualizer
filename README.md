@@ -145,13 +145,3 @@ app/src/main/
 O app só fala com o console na rede local. Nenhum dado sai do celular:
 temperaturas, histórico e credenciais ficam no aparelho. Não há analytics,
 contas nem servidores externos.
-
-## Próximos passos sugeridos
-
-- [x] Licença escolhida: GNU GPLv3 (arquivo `LICENSE` criado).
-- [ ] Gerar o Gradle Wrapper (`gradle wrapper`) para builds reproduzíveis.
-- [ ] Migrar o histórico de CSV para Room (consultas por período sem ler o
-  arquivo inteiro).
-- [ ] Ícone próprio para a notificação (hoje usa um ícone do sistema).
-- [ ] Testes de unidade para `HistoryStore` (agregação, poda, parse do CSV)
-  e `NovaClient` (retry de 401).
