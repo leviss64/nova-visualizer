@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.novamonitor'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.novamonitor"
+        minSdk 26
+        targetSdk 35
+        versionCode 2
+        versionName "1.1"
+    }
+
+    buildTypes {
+        release {
+            // R8 + remoção de recursos não usados. As regras em
+            // proguard-rules.pro preservam a ponte JavascriptInterface, o
+            // serviço e as classes de segurança — sem elas, o R8 poderia
+            // remover métodos chamados só via reflexão pela WebView.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    // Armazenamento criptografado das credenciais (ver data/SecurePrefs.kt).
+    // Tem que ser 1.1.0: a 1.0.0 não tem a classe MasterKey nem a sobrecarga
+    // EncryptedSharedPreferences.create(context, ...) usada em SecurePrefs —
+    // com 1.0.0 o CI quebra em :app:compileDebugKotlin com "Unresolved
+    // reference 'MasterKey'" (run #21).
+    implementation 'androidx.security:security-crypto:1.1.0'
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- "N" do Nova Monitor em forma de termômetro: haste esquerda,
+         diagonal e haste direita, com as marcas da escala ao lado da
+         haste direita. Desenho contido na área segura central (66 dp)
+         do ícone adaptativo, para não ser cortado pelas máscaras. -->
+    <path
+        android:strokeColor="#6FE08A"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M32,78 L32,34 L76,78 L76,34" />
+    <path
+        android:strokeColor="#6FE08A"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M66,44 H72 M66,52 H72 M66,60 H72" />
+</vector>
