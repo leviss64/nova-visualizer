@@ -40,20 +40,18 @@ apaga as credenciais salvas.
 
 ## Como compilar
 
+> Para usar o app, não precisa compilar nada: baixe o APK pronto na aba [Releases](https://github.com/leviss64/nova-visualizer/releases).
+
+Compilar a partir do código-fonte só é necessário para quem vai desenvolver ou contribuir:
+
 ```bash
 gradle assembleDebug
 # APK em app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> ℹ️ Não há Gradle Wrapper (`gradlew`) no repositório ainda — o CI usa o
-> Gradle 8.7 do sistema (`gradle/actions/setup-gradle`). Para compilar
-> localmente, instale o Gradle 8.7+ com JDK 17 ou rode `./gradlew` após
-> gerar o wrapper com `gradle wrapper` numa máquina com Android SDK.
-> O workflow `.github/workflows/build.yml` compila o APK a cada push na
-> `main` e em Pull Requests.
+Requer Android SDK (compileSdk 35) e JDK 17. Versões: AGP 8.5.2, Kotlin 2.0.21, Gradle 8.7.
 
-Requer Android SDK (compileSdk 35) e JDK 17. Versões: AGP 8.5.2, Kotlin
-2.0.21.
+> ℹ️ Ainda não há Gradle Wrapper (`gradlew`) no repositório — o CI usa o Gradle 8.7 do sistema. Para compilar localmente, instale o Gradle 8.7+ com JDK 17. O workflow `.github/workflows/build.yml` compila o APK a cada push na `main` e em Pull Requests.
 
 ## Arquitetura
 
