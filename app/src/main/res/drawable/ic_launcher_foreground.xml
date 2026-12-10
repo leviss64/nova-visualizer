@@ -4,19 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- "N" do Nova Monitor em forma de termômetro: haste esquerda,
-         diagonal e haste direita, com as marcas da escala ao lado da
-         haste direita. Desenho contido na área segura central (66 dp)
-         do ícone adaptativo, para não ser cortado pelas máscaras. -->
+    <!-- "N" do Nova Monitor, minimalista: traço único e grosso, sem
+         brilho e sem marcas de escala. Desenho contido na área segura
+         central (66 dp) do ícone adaptativo, para não ser cortado
+         pelas máscaras. -->
     <path
         android:strokeColor="#6FE08A"
-        android:strokeWidth="8"
+        android:strokeWidth="13"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M32,78 L32,34 L76,78 L76,34" />
-    <path
-        android:strokeColor="#6FE08A"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M66,44 H72 M66,52 H72 M66,60 H72" />
+        android:pathData="M33,79 L33,29 L75,79 L75,29" />
 </vector>
