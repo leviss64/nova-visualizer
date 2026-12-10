@@ -19,6 +19,12 @@ Nova Monitor é software livre licenciado sob a [GNU General Public License v3.0
 - Descobre o console sozinho na rede Wi-Fi (basta digitar `auto`) ou aceita
   o IP manual.
 
+## Capturas de tela
+
+![Dashboard do Nova Monitor](docs/screenshots/dashboard.png)
+
+![Notificação do Nova Monitor](docs/screenshots/notificacao.png)
+
 ## Requisitos
 
 - Xbox 360 destravado (RGH/JTAG ou Bad Update), dashboard **Aurora** e
