@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 /**
- * Cliente HTTP mínimo da API REST do plugin NOVA (Aurora, Xbox 360 RGH).
+ * Cliente HTTP mínimo da API REST do plugin NOVA (Aurora, Xbox 360 destravado — RGH, JTAG ou Bad Update).
  *
  * Endpoints usados (porta padrão 9999, HTTP local, autenticação por JWT):
  *  - POST /authenticate (form: username, password) -> {"token": "..."}
