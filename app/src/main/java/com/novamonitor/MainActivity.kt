@@ -22,6 +22,7 @@ import com.novamonitor.data.SecurePrefs
 import com.novamonitor.service.MonitorService
 import com.novamonitor.ui.HTML_UI
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * Tela única do app: uma WebView com a interface em [HTML_UI].
@@ -136,6 +137,39 @@ class MainActivity : AppCompatActivity() {
             return isDarkTheme()
         }
 
+        /**
+         * Idioma da interface (escolha do botão no topo da WebView). Fica
+         * salvo nas preferências "nova_ui" ("lang") e é lido também pelo
+         * MonitorService, para a notificação e as mensagens de erro dele
+         * usarem o mesmo idioma. O JavaScript já guarda a escolha no
+         * localStorage; isto só espelha para o lado Android.
+         */
+        @JavascriptInterface
+        fun setLang(lang: String) {
+            uiPrefs.edit().putString("lang", if (lang == "en") "en" else "pt").apply()
+        }
+
+        /** Idioma atual do app: escolha salva, ou o idioma do aparelho. */
+        private fun appLang(): String {
+            val saved = uiPrefs.getString("lang", null)
+            if (saved == "en" || saved == "pt") return saved
+            return if (Locale.getDefault().language == "pt") "pt" else "en"
+        }
+
+        /** Traduz as mensagens de erro conhecidas do login para o inglês. */
+        private fun trError(msg: String?): String {
+            if (appLang() != "en") return msg ?: "Erro de conexão"
+            return when (msg) {
+                null -> "Connection error"
+                "Erro de conexão" -> "Connection error"
+                "Console não encontrado na rede Wi-Fi" -> "Console not found on the Wi-Fi network"
+                "Token inválido retornado pelo Nova" -> "Invalid token returned by NOVA"
+                "Sem resposta do console" -> "No response from the console"
+                "Sem resposta ao ler /temperature" -> "No response reading /temperature"
+                else -> msg
+            }
+        }
+
         @JavascriptInterface
         fun toggleFullscreen(): Boolean {
             isFullscreen = !isFullscreen
@@ -176,7 +210,7 @@ class MainActivity : AppCompatActivity() {
                 startMonitorService()
                 JSONObject().put("ok", true).toString()
             } catch (e: Exception) {
-                JSONObject().put("ok", false).put("error", e.message ?: "Erro de conexão").toString()
+                JSONObject().put("ok", false).put("error", trError(e.message)).toString()
             }
         }
 

@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
@@ -14,6 +15,7 @@ import com.novamonitor.data.HistoryStore
 import com.novamonitor.data.NovaClient
 import com.novamonitor.data.Point
 import com.novamonitor.data.SecurePrefs
+import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -86,6 +88,31 @@ class MonitorService : Service() {
     private var lastNotifiedLine2: String? = null
     private var lastNotifiedOnline: Boolean? = null
 
+    /**
+     * Idioma do app para a notificação e as mensagens de erro: a escolha
+     * feita no botão de idioma da WebView (salva em "nova_ui"/"lang" pelo
+     * `AndroidApp.setLang()`), ou o idioma do aparelho quando ainda não
+     * houve escolha. O texto inicial de `lastStateJson` (no companion)
+     * fica em português e é substituído em segundos pelo ciclo de polling
+     * já traduzido.
+     */
+    private fun appLang(): String {
+        val saved = getSharedPreferences("nova_ui", Context.MODE_PRIVATE).getString("lang", null)
+        if (saved == "en" || saved == "pt") return saved
+        return if (Locale.getDefault().language == "pt") "pt" else "en"
+    }
+    private fun isEn(): Boolean = appLang() == "en"
+
+    /** Traduz as mensagens de erro conhecidas do polling para o inglês. */
+    private fun trServiceError(msg: String?): String {
+        return when (msg) {
+            null -> "No response from the console"
+            "Sem resposta do console" -> "No response from the console"
+            "Token inválido retornado pelo Nova" -> "Invalid token returned by NOVA"
+            else -> msg
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         createChannels()
@@ -96,7 +123,7 @@ class MonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notif = buildStatusNotification("Conectando ao Xbox 360...", "")
+        val notif = buildStatusNotification(if (isEn()) "Connecting to Xbox 360..." else "Conectando ao Xbox 360...", "")
         startForeground(1, notif)
 
         if (!running) {
@@ -124,7 +151,7 @@ class MonitorService : Service() {
             nm.createNotificationChannel(
                 // A notificação padrão não precisa interromper: IMPORTANCE_LOW.
                 // O alerta crítico tem canal próprio HIGH.
-                NotificationChannel(CH_STATUS, "Monitoramento", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(CH_STATUS, if (isEn()) "Monitoring" else "Monitoramento", NotificationManager.IMPORTANCE_LOW).apply {
                     setSound(null, null)
                     enableVibration(false)
                     setShowBadge(false)
@@ -132,7 +159,7 @@ class MonitorService : Service() {
                 }
             )
             nm.createNotificationChannel(
-                NotificationChannel(CH_ALERT, "Alertas de Temperatura", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(CH_ALERT, if (isEn()) "Temperature alerts" else "Alertas de Temperatura", NotificationManager.IMPORTANCE_HIGH)
             )
         }
     }
@@ -152,6 +179,7 @@ class MonitorService : Service() {
      * deslizando.
      *
      * Ex.: "Nova Monitor" / "CPU 62°C • GPU 58°C • Mem 55°C • Placa 48°C"
+     * (em inglês, "Board" no lugar de "Placa")
      * (+ "Halo 3" na segunda linha, ao expandir).
      */
     private fun buildStatusNotification(text: String, detail: String): Notification {
@@ -253,8 +281,9 @@ class MonitorService : Service() {
             }
 
             if (base.isEmpty()) {
-                lastStateJson = "{\"online\":false,\"error\":\"Procurando console na rede Wi-Fi...\"}"
-                notifyStatus("Procurando console na rede Wi-Fi...", "", false)
+                val searching = if (isEn()) "Searching for the console on the Wi-Fi network..." else "Procurando console na rede Wi-Fi..."
+                lastStateJson = "{\"online\":false,\"error\":\"$searching\"}"
+                notifyStatus(searching, "", false)
                 Thread.sleep(4000)
                 continue
             }
@@ -289,8 +318,8 @@ class MonitorService : Service() {
                 }
 
                 val (code, body) = getOrNull(tempFuture)
-                    ?: throw Exception("Sem resposta ao ler /temperature")
-                if (code != 200) throw Exception("HTTP $code ao ler /temperature")
+                    ?: throw Exception(if (isEn()) "No response reading /temperature" else "Sem resposta ao ler /temperature")
+                if (code != 200) throw Exception(if (isEn()) "HTTP $code reading /temperature" else "HTTP $code ao ler /temperature")
                 fails = 0
 
                 val tj = JSONObject(body)
@@ -363,12 +392,12 @@ class MonitorService : Service() {
                 lastStateJson = state.toString()
 
                 val line1 = "CPU ${cpu.roundToInt()}°C • GPU ${gpu.roundToInt()}°C • " +
-                    "Mem ${memT.roundToInt()}°C • Placa ${caseT.roundToInt()}°C"
+                    "Mem ${memT.roundToInt()}°C • ${if (isEn()) "Board" else "Placa"} ${caseT.roundToInt()}°C"
                 notifyStatus(line1, currentGame, true)
 
                 maxObj?.let { mx ->
-                    if (cpu >= mx.optDouble("cpu") - 5) sendCriticalAlert("Temperatura Crítica", "CPU atingiu ${cpu.roundToInt()}°C!")
-                    if (gpu >= mx.optDouble("gpu") - 5) sendCriticalAlert("Temperatura Crítica", "GPU atingiu ${gpu.roundToInt()}°C!")
+                    if (cpu >= mx.optDouble("cpu") - 5) sendCriticalAlert(if (isEn()) "Critical temperature" else "Temperatura Crítica", if (isEn()) "CPU reached ${cpu.roundToInt()}°C!" else "CPU atingiu ${cpu.roundToInt()}°C!")
+                    if (gpu >= mx.optDouble("gpu") - 5) sendCriticalAlert(if (isEn()) "Critical temperature" else "Temperatura Crítica", if (isEn()) "GPU reached ${gpu.roundToInt()}°C!" else "GPU atingiu ${gpu.roundToInt()}°C!")
                 }
 
                 // Próximo ciclo: rápido se estiver jogando ou quente, devagar
@@ -385,9 +414,9 @@ class MonitorService : Service() {
                 fails++
                 lastStateJson = JSONObject().apply {
                     put("online", false)
-                    put("error", e.message ?: "Sem resposta do console")
+                    put("error", if (isEn()) trServiceError(e.message) else (e.message ?: "Sem resposta do console"))
                 }.toString()
-                notifyStatus("Sem conexão com o console", "", false)
+                notifyStatus(if (isEn()) "No connection to the console" else "Sem conexão com o console", "", false)
 
                 if (isAuto && fails % 8 == 0) {
                     // Tenta primeiro o último IP conhecido; só varre a rede

@@ -5,8 +5,14 @@ package com.novamonitor.ui
  *
  * Extraída sem nenhuma alteração do antigo MainActivity.kt monolítico.
  * A página fala com o Android pela ponte `AndroidApp` (ver MainActivity.AppBridge):
- * getConfig(), login(), logout(), getState(), getHistory(), setThemeMode()
- * e toggleFullscreen().
+ * getConfig(), login(), logout(), getState(), getHistory(), setThemeMode(),
+ * setLang() e toggleFullscreen().
+ *
+ * Idioma: a interface existe em português e inglês (dicionário `I18N` no
+ * script). O idioma inicial segue o idioma do aparelho e pode ser trocado
+ * pelo botão no topo; a escolha fica salva (localStorage + `setLang()`,
+ * que espelha para as preferências do Android, usadas também pela
+ * notificação e pelas mensagens de erro do serviço).
  */
 internal val HTML_UI = """<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
@@ -60,7 +66,7 @@ svg{width:100%;height:auto;display:block;touch-action:pan-y}
 #login .go{background:var(--ok);border-color:var(--ok);color:#fff;padding:10px;border-radius:10px;font-size:14px;font-weight:600}
 .now{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 </style></head><body><div class="wrap">
-<header><h1>Nova Monitor</h1><span class="pill" id="pill"><i></i><span id="ptxt">Conectando…</span></span><button id="unit">°C</button><button id="fs">Tela cheia</button><button id="theme" title="Alternar tema claro/escuro">🌙</button><button id="out">Sair</button></header>
+<header><h1>Nova Monitor</h1><span class="pill" id="pill"><i></i><span id="ptxt">Conectando…</span></span><button id="unit">°C</button><button id="fs">Tela cheia</button><button id="theme" title="Alternar tema claro/escuro">🌙</button><button id="lang" title="Language / Idioma">EN</button><button id="out">Sair</button></header>
 <div id="err"></div>
 <div class="grid" id="grid"></div>
 <section class="card"><h2>Histórico<span class="now" id="game"></span></h2>
@@ -75,46 +81,71 @@ svg{width:100%;height:auto;display:block;touch-action:pan-y}
 <input id="lp" type="password" placeholder="Senha" required>
 <div id="lerr"></div><button class="go" type="submit">Conectar</button></form></div>
 <script>
-const S=[{k:'cpu',n:'Processador'},{k:'gpu',n:'Placa de vídeo'},{k:'memory',n:'Memória'},{k:'case',n:'Placa-mãe'}];
-const NAMES={cpu:'CPU',gpu:'GPU',memory:'Mem',case:'Placa'};
-let F=localStorage.getItem('f')==='1',st=null;
+const I18N={
+pt:{locale:'pt-BR',cpu:'Processador',gpu:'Placa de vídeo',mem:'Memória',mb:'Placa-mãe',caseShort:'Placa',connecting:'Conectando…',online:'Online',offline:'Offline',fullscreen:'Tela cheia',exitFs:'Sair da tela cheia',logout:'Sair',themeTitle:'Alternar tema claro/escuro',history:'Histórico',live:'Ao vivo',now:'agora',collecting:'Coletando dados…',hotGames:'Jogos que mais esquentam (7 dias)',ram:'Memória RAM',used:'Em uso',free:'Livre',normal:'Normal',nearLimit:'Perto do limite',fanUp:'Ventoinha acelerando',target:'Alvo',max:'Máx',nowPlaying:'Agora: ',noResponse:'Sem resposta do Nova: ',checkIp:'verifique o IP e se o Aurora está aberto.',loginTitle:'Conectar ao Xbox 360',loginHint:'Use "auto" para buscar na rede ou informe o IP do Aurora.',ipPh:'IP ou auto (ex: auto ou 192.168.0.105)',userPh:'Usuário',passPh:'Senha',connect:'Conectar',connecting2:'Conectando...',win7d:'7 dias',day24:'24 h: ',to:' a '},
+en:{locale:'en-US',cpu:'CPU',gpu:'GPU',mem:'Memory',mb:'Motherboard',caseShort:'Board',connecting:'Connecting…',online:'Online',offline:'Offline',fullscreen:'Fullscreen',exitFs:'Exit fullscreen',logout:'Log out',themeTitle:'Toggle light/dark theme',history:'History',live:'Live',now:'now',collecting:'Collecting data…',hotGames:'Games that run hottest (7 days)',ram:'RAM',used:'Used',free:'Free',normal:'Normal',nearLimit:'Near the limit',fanUp:'Fan speeding up',target:'Target',max:'Max',nowPlaying:'Now: ',noResponse:'No response from NOVA: ',checkIp:'check the IP and make sure Aurora is running.',loginTitle:'Connect to Xbox 360',loginHint:'Use "auto" to search the network or enter the Aurora IP.',ipPh:'IP or auto (e.g. auto or 192.168.0.105)',userPh:'Username',passPh:'Password',connect:'Connect',connecting2:'Connecting...',win7d:'7 days',day24:'24 h: ',to:' to '}};
+let LANG=localStorage.getItem('lang')||((navigator.language||'').toLowerCase().indexOf('pt')===0?'pt':'en');
+const t=k=>I18N[LANG][k];
+const S=[{k:'cpu',n:'cpu'},{k:'gpu',n:'gpu'},{k:'memory',n:'mem'},{k:'case',n:'mb'}];
+const NAMES=()=>({cpu:'CPU',gpu:'GPU',memory:'Mem',case:t('caseShort')});
+let F=localStorage.getItem('f')==='1',st=null,FS=false;
 const $=s=>document.querySelector(s),cv=c=>F?c*1.8+32:c,u=()=>F?'°F':'°C',r=v=>Math.round(v);
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-$('#grid').innerHTML=S.map(s=>'<div class="card" style="--c:var(--'+s.k+')" id="c-'+s.k+'"><div class="name"><i></i>'+s.n+'</div><div class="val">–</div><div class="st"></div><div class="bar"><b style="width:0"></b></div><div class="lim"></div><div class="rng"></div></div>').join('');
-$('#legend').innerHTML=S.map(s=>'<span style="--c:var(--'+s.k+')"><i></i>'+s.n+'</span>').join('');
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function buildGrid(){$('#grid').innerHTML=S.map(s=>'<div class="card" style="--c:var(--'+s.k+')" id="c-'+s.k+'"><div class="name"><i></i>'+t(s.n)+'</div><div class="val">–</div><div class="st"></div><div class="bar"><b style="width:0"></b></div><div class="lim"></div><div class="rng"></div></div>').join('')}
+function buildLegend(){$('#legend').innerHTML=S.map(s=>'<span style="--c:var(--'+s.k+')"><i></i>'+t(s.n)+'</span>').join('')}
+function applyLang(){
+ document.documentElement.lang=t('locale');
+ $('#lang').textContent=LANG==='pt'?'EN':'PT';
+ $('#fs').textContent=FS?t('exitFs'):t('fullscreen');
+ $('#theme').title=t('themeTitle');
+ $('#out').textContent=t('logout');
+ $('#lv').textContent=t('live');
+ if(!st)$('#ptxt').textContent=t('connecting');
+ const hs=document.querySelectorAll('section.card h2');
+ hs[0].firstChild.textContent=t('history');hs[1].textContent=t('hotGames');hs[2].textContent=t('ram');
+ $('#mu').parentNode.firstChild.textContent=t('used')+' ';$('#mf').parentNode.firstChild.textContent=t('free')+' ';
+ document.querySelector('#login h2').textContent=t('loginTitle');
+ document.querySelector('#login p').textContent=t('loginHint');
+ $('#lip').placeholder=t('ipPh');$('#lu').placeholder=t('userPh');$('#lp').placeholder=t('passPh');
+ document.querySelector('#login .go').textContent=t('connect');
+ $('#win').innerHTML=[[300,'5 min'],[900,'15 min'],[3600,'1 h'],[21600,'6 h'],[86400,'24 h'],[604800,t('win7d')]].map(w=>'<option value="'+w[0]+'">'+w[1]+'</option>').join('');
+ $('#win').value=String(WIN);
+ buildGrid();buildLegend();
+}
+buildGrid();buildLegend();
 $('#unit').onclick=()=>{F=!F;localStorage.setItem('f',F?1:0);if(st)draw(st)};
 const gb=b=>(b/1048576).toFixed(0)+' MB';
 
 function draw(d){
- $('#pill').classList.toggle('on',d.online);$('#ptxt').textContent=d.online?'Online':'Offline';
+ $('#pill').classList.toggle('on',d.online);$('#ptxt').textContent=d.online?t('online'):t('offline');
  $('#unit').textContent=u();
  const e=$('#err');e.style.display=d.online?'none':'block';
- if(!d.online)e.textContent='Sem resposta do Nova: '+(d.error||'verifique o IP e se o Aurora está aberto.');
+ if(!d.online)e.textContent=t('noResponse')+(d.error||t('checkIp'));
  if(!d.temp)return;
  for(const s of S){
   const v=d.temp[s.k],tg=d.target&&d.target[s.k],mx=d.max&&d.max[s.k],c=$('#c-'+s.k);
   const lo=mx?30:20,hi=mx?mx+6:70,p=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));
-  let z='',t=mx?'Normal':'';
-  if(mx&&v>=mx-5){z='hot';t='Perto do limite'}else if(tg&&v>=tg){z='warn';t='Ventoinha acelerando'}
+  let z='',tx=mx?t('normal'):'';
+  if(mx&&v>=mx-5){z='hot';tx=t('nearLimit')}else if(tg&&v>=tg){z='warn';tx=t('fanUp')}
   c.querySelector('.val').innerHTML=r(cv(v))+'<small>'+u()+'</small>';
-  const q=c.querySelector('.st');q.textContent=t;q.className='st '+z;
+  const q=c.querySelector('.st');q.textContent=tx;q.className='st '+z;
   const b=c.querySelector('.bar');b.className='bar '+z;b.querySelector('b').style.width=p*100+'%';
   b.querySelectorAll('u').forEach(x=>x.remove());
   if(mx)for(const m of [tg,mx]){const x=document.createElement('u');x.style.left=(m-lo)/(hi-lo)*100+'%';b.appendChild(x)}
-  c.querySelector('.lim').innerHTML=mx?'<span>Alvo '+r(cv(tg))+u()+'</span><span>Máx '+r(cv(mx))+u()+'</span>':'';
+  c.querySelector('.lim').innerHTML=mx?'<span>'+t('target')+' '+r(cv(tg))+u()+'</span><span>'+t('max')+' '+r(cv(mx))+u()+'</span>':'';
   const x=d.stats&&d.stats[s.k];
-  c.querySelector('.rng').textContent=x?'24 h: '+r(cv(x[0]))+u()+' a '+r(cv(x[1]))+u():'';
+  c.querySelector('.rng').textContent=x?t('day24')+r(cv(x[0]))+u()+t('to')+r(cv(x[1]))+u():'';
  }
  if(d.mem){$('#mu').textContent=gb(d.mem.used);$('#mf').textContent=gb(d.mem.free);$('#mb').style.width=d.mem.used/d.mem.total*100+'%'}
- $('#game').textContent=d.game?'Agora: '+d.game:'';
+ $('#game').textContent=d.game?t('nowPlaying')+d.game:'';
  const gs=d.games||[];$('#gs').style.display=gs.length?'':'none';
  $('#gl').innerHTML=gs.map(g=>'<div class="gr"><span>'+esc(g.name)+' ('+r(g.minutes)+' min)</span><span>CPU '+r(cv(g.avgCpu))+'° GPU '+r(cv(g.avgGpu))+'°</span></div>').join('');
  if(END===null)loadChart();else drawChart();
 }
 
 let WIN=+localStorage.getItem('win')||900,END=null,pts=[],first=0,srvNow=0,HX=null;
-const CH=$('#chart');$('#win').value=String(WIN);
-const fmtT=t=>{const d=new Date(t*1000);return(WIN>=86400?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ':'')+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
+const CH=$('#chart');applyLang();
+const fmtT=t=>{const d=new Date(t*1000);return(WIN>=86400?d.toLocaleDateString(I18N[LANG].locale,{day:'2-digit',month:'2-digit'})+' ':'')+d.toLocaleTimeString(I18N[LANG].locale,{hour:'2-digit',minute:'2-digit'})};
 
 function loadChart(){
  const j=JSON.parse(AndroidApp.getHistory(WIN,END||0,0,400));
@@ -125,7 +156,7 @@ function setEnd(e){e=Math.max(e,first+WIN);END=(!srvNow||e>=srvNow-1)?null:Math.
 function drawChart(){
  const W=800,H=220,L=44,B=22,T=8,R=8;
  $('#lv').style.display=END?'':'none';
- if(pts.length<2){CH.innerHTML='<text x="400" y="110" text-anchor="middle" fill="var(--mute)">Coletando dados…</text>';$('#hov').textContent='';return}
+ if(pts.length<2){CH.innerHTML='<text x="400" y="110" text-anchor="middle" fill="var(--mute)">'+t('collecting')+'</text>';$('#hov').textContent='';return}
  const t0=pts[0].t,span=Math.max(1,pts[pts.length-1].t-t0),thr=Math.max(90,4*span/(pts.length-1));
  const vals=pts.flatMap(p=>S.map(s=>cv(p[s.k])));
  const lo=Math.floor(Math.min(...vals)/5)*5-5,hi=Math.ceil(Math.max(...vals)/5)*5+5;
@@ -135,9 +166,9 @@ function drawChart(){
  for(const s of S){let cur=[];const segs=[];
   pts.forEach((p,i)=>{if(i&&p.t-pts[i-1].t>thr){segs.push(cur);cur=[]}cur.push(X(p.t).toFixed(1)+','+Y(cv(p[s.k])).toFixed(1))});segs.push(cur);
   for(const c of segs)if(c.length>1)o+='<polyline fill="none" stroke="var(--'+s.k+')" stroke-width="2.5" points="'+c.join(' ')+'"/>'}
- for(let i=0;i<=3;i++){const t=t0+span*i/3,x=L+(W-L-R)*i/3;o+='<text x="'+x+'" y="'+(H-4)+'" font-size="11" text-anchor="'+(i?(i===3?'end':'middle'):'start')+'" fill="var(--mute)">'+(i===3&&!END?'agora':fmtT(t))+'</text>'}
+ for(let i=0;i<=3;i++){const tt=t0+span*i/3,x=L+(W-L-R)*i/3;o+='<text x="'+x+'" y="'+(H-4)+'" font-size="11" text-anchor="'+(i?(i===3?'end':'middle'):'start')+'" fill="var(--mute)">'+(i===3&&!END?t('now'):fmtT(tt))+'</text>'}
  if(HX!==null&&pts[HX]){const x=X(pts[HX].t).toFixed(1);o+='<line x1="'+x+'" x2="'+x+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--ink)" opacity=".35"/>';
-  const p=pts[HX];$('#hov').textContent=fmtT(p.t)+' • '+S.map(s=>NAMES[s.k]+' '+r(cv(p[s.k]))+'°').join(' ')+(p.game?' ('+p.game+')':'')}
+  const p=pts[HX];$('#hov').textContent=fmtT(p.t)+' • '+S.map(s=>NAMES()[s.k]+' '+r(cv(p[s.k]))+'°').join(' ')+(p.game?' ('+p.game+')':'')}
  else $('#hov').textContent='';
  CH.innerHTML=o;
 }
@@ -154,11 +185,12 @@ function applyTheme(dark){document.documentElement.dataset.theme=dark?'dark':'li
 applyTheme(!!cfg.dark);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!manualTheme)applyTheme(e.matches)});
 $('#theme').onclick=()=>{manualTheme=true;applyTheme(AndroidApp.setThemeMode(document.documentElement.dataset.theme==='dark'?'light':'dark'))};
-$('#fs').onclick=()=>{const fs=AndroidApp.toggleFullscreen();$('#fs').textContent=fs?'Sair da tela cheia':'Tela cheia'};
+$('#lang').onclick=()=>{LANG=LANG==='pt'?'en':'pt';localStorage.setItem('lang',LANG);AndroidApp.setLang(LANG);applyLang();if(st)draw(st);else drawChart()};
+$('#fs').onclick=()=>{FS=AndroidApp.toggleFullscreen();$('#fs').textContent=FS?t('exitFs'):t('fullscreen')};
 $('#lip').value=cfg.ip;$('#lu').value=cfg.user;
 const LG=$('#login');
 if(!cfg.logged)LG.style.display='flex';
-$('#lf').onsubmit=e=>{e.preventDefault();$('#lerr').textContent='Conectando...';
+$('#lf').onsubmit=e=>{e.preventDefault();$('#lerr').textContent=t('connecting2');
  setTimeout(()=>{
   const res=JSON.parse(AndroidApp.login($('#lip').value,$('#lu').value,$('#lp').value));
   if(res.ok){$('#lp').value='';LG.style.display='none';tick()}else $('#lerr').textContent=res.error;

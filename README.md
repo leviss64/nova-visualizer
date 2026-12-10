@@ -18,6 +18,8 @@ Nova Monitor é software livre licenciado sob a [GNU General Public License v3.0
   progresso) e alerta crítico quando a CPU/GPU chega perto do limite.
 - Descobre o console sozinho na rede Wi-Fi (basta digitar `auto`) ou aceita
   o IP manual.
+- Interface em português e inglês, com troca pelo botão no topo do app
+  (o app abre no idioma do aparelho).
 
 ## Capturas de tela
 
