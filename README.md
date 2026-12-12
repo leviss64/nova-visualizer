@@ -29,11 +29,21 @@ Nova Monitor é software livre licenciado sob a [GNU General Public License v3.0
 
 ## Requisitos
 
-- Xbox 360 destravado (RGH/JTAG ou Bad Update), dashboard **Aurora** e
-  plugin **NOVA** ativo
-  (API REST na porta 9999 por padrão; o app também tenta a porta 80).
+- Xbox 360 destravado (RGH/JTAG ou Bad Update) rodando o dashboard
+  **Aurora** com o plugin **NOVA** ativo (API REST na porta 9999 por
+  padrão; o app também tenta a porta 80).
 - Celular Android 8.0+ (minSdk 26) na mesma rede Wi-Fi do console.
 - Usuário e senha do NOVA (padrão: `xboxhttp` / `xboxhttp`).
+
+O NOVA não é um download separado: ele já vem junto com o Aurora
+(desde a versão 0.7b) e é carregado automaticamente quando o Aurora
+inicia. Se o seu console ainda não tem o Aurora, baixe no site oficial
+da Phoenix: https://phoenix.xboxunity.net/
+
+Sem Aurora + NOVA o app não funciona — outros dashboards (o original
+da Microsoft, o Series360 etc.) não rodam o NOVA. Para confirmar que
+ele está ativo, abra `http://IP-do-seu-console:9999` no navegador: se
+aparecer a interface web do NOVA, está tudo pronto para conectar.
 
 ## Como usar
 
