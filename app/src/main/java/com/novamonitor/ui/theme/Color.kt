@@ -1,0 +1,86 @@
+package com.novamonitor.ui.theme
+
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+/**
+ * Paleta "Nova": azuis e violetas profundos, remetendo ao espaço e à órbita do
+ * ícone do app. Quando o Material You está ligado (Android 12+), o sistema
+ * substitui tudo pela paleta do papel de parede.
+ */
+val NovaLightScheme = lightColorScheme(
+    primary = Color(0xFF3F5BD9),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFC7D2FF),
+    onPrimaryContainer = Color(0xFF001454),
+    inversePrimary = Color(0xFFB4C4FF),
+    secondary = Color(0xFF5A6180),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFDDE2F8),
+    onSecondaryContainer = Color(0xFF171D35),
+    tertiary = Color(0xFF8B4C98),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFAD7FF),
+    onTertiaryContainer = Color(0xFF350041),
+    background = Color(0xFFF7F8FF),
+    onBackground = Color(0xFF191C28),
+    surface = Color(0xFFF7F8FF),
+    onSurface = Color(0xFF191C28),
+    surfaceVariant = Color(0xFFDFE2F0),
+    onSurfaceVariant = Color(0xFF434858),
+    outline = Color(0xFF737889),
+    outlineVariant = Color(0xFFC3C7D8),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    surfaceDim = Color(0xFFD5D8E8),
+    surfaceBright = Color(0xFFF7F8FF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF0F2FC),
+    surfaceContainer = Color(0xFFEAEDF8),
+    surfaceContainerHigh = Color(0xFFE4E7F3),
+    surfaceContainerHighest = Color(0xFFDEE1EE),
+    inverseSurface = Color(0xFF2E313D),
+    inverseOnSurface = Color(0xFFEFF0FB),
+    scrim = Color(0xFF000000),
+)
+
+val NovaDarkScheme = darkColorScheme(
+    primary = Color(0xFFB4C4FF),
+    onPrimary = Color(0xFF13255A),
+    primaryContainer = Color(0xFF2E4691),
+    onPrimaryContainer = Color(0xFFDDE4FF),
+    inversePrimary = Color(0xFF3F5BD9),
+    secondary = Color(0xFFB9C3E8),
+    onSecondary = Color(0xFF26304C),
+    secondaryContainer = Color(0xFF3D4763),
+    onSecondaryContainer = Color(0xFFD8E1FF),
+    tertiary = Color(0xFFE8B8F0),
+    onTertiary = Color(0xFF4A1A54),
+    tertiaryContainer = Color(0xFF6A3A74),
+    onTertiaryContainer = Color(0xFFFAD7FF),
+    background = Color(0xFF0B0E17),
+    onBackground = Color(0xFFE2E4F0),
+    surface = Color(0xFF0B0E17),
+    onSurface = Color(0xFFE2E4F0),
+    surfaceVariant = Color(0xFF2A3040),
+    onSurfaceVariant = Color(0xFFC2C7D9),
+    outline = Color(0xFF8C92A6),
+    outlineVariant = Color(0xFF424859),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    surfaceDim = Color(0xFF0B0E17),
+    surfaceBright = Color(0xFF333849),
+    surfaceContainerLowest = Color(0xFF06080F),
+    surfaceContainerLow = Color(0xFF151925),
+    surfaceContainer = Color(0xFF191E2B),
+    surfaceContainerHigh = Color(0xFF232937),
+    surfaceContainerHighest = Color(0xFF2E3444),
+    inverseSurface = Color(0xFFE2E4F0),
+    inverseOnSurface = Color(0xFF2A2F3D),
+    scrim = Color(0xFF000000),
+)

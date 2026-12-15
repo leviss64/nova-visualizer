@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Nova em órbita: estrela nova com anel passando atrás da parte de cima
+     e na frente da de baixo. Desenhado para o projeto. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- "N" do Nova Monitor, minimalista: traço único e grosso, sem
-         brilho e sem marcas de escala. Desenho contido na área segura
-         central (66 dp) do ícone adaptativo, para não ser cortado
-         pelas máscaras. -->
-    <path
-        android:strokeColor="#6FE08A"
-        android:strokeWidth="13"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M33,79 L33,29 L75,79 L75,29" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-18">
+        <path android:strokeColor="#7BD88A" android:strokeWidth="6"
+            android:strokeLineCap="round" android:fillColor="#00000000"
+            android:pathData="M10,54 A44,17 0 0 1 98,54" />
+    </group>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,16 L63,45 L92,54 L63,63 L54,92 L45,63 L16,54 L45,45 Z" />
+    <path android:fillColor="#107C10"
+        android:pathData="M54,44a10,10 0,1 0,0.01 0z" />
+    <group android:pivotX="54" android:pivotY="54" android:rotation="-18">
+        <path android:strokeColor="#7BD88A" android:strokeWidth="6"
+            android:strokeLineCap="round" android:fillColor="#00000000"
+            android:pathData="M10,54 A44,17 0 0 0 98,54" />
+    </group>
 </vector>

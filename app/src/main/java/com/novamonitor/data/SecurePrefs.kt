@@ -9,17 +9,16 @@ import androidx.security.crypto.MasterKey
 /**
  * Acesso às preferências do app (IP, usuário, senha e token do NOVA).
  *
- * Antes, tudo ficava em texto claro num SharedPreferences comum ("nova_prefs").
- * Agora as credenciais vão para um [EncryptedSharedPreferences] (AES256, chaves
- * guardadas no Android Keystore), com migração automática dos valores antigos:
- * na primeira leitura após a atualização, os valores do arquivo antigo são
- * copiados para o arquivo criptografado e o antigo é apagado.
+ * As credenciais vão para um [EncryptedSharedPreferences] (AES256, chaves
+ * guardadas no Android Keystore), com migração automática dos valores
+ * antigos: na primeira leitura após a atualização, os valores do arquivo
+ * "nova_prefs" são copiados para o arquivo criptografado e o antigo é apagado.
  *
  * Fallback: se o Keystore/EncryptedSharedPreferences não estiver disponível
- * (ex.: dispositivo sem Keystore funcional), usa o SharedPreferences comum de
- * antes — o app continua funcionando, apenas sem a criptografia. Os nomes das
- * chaves ("ip_input", "base_url", "auto", "user", "pass", "token") são os
- * mesmos de antes, então nenhum login salvo é perdido.
+ * (ex.: dispositivo sem Keystore funcional), usa o SharedPreferences comum —
+ * o app continua funcionando, apenas sem a criptografia. Os nomes das chaves
+ * ("ip_input", "base_url", "auto", "user", "pass", "token") são os mesmos de
+ * antes, então nenhum login salvo é perdido.
  */
 object SecurePrefs {
     private const val TAG = "SecurePrefs"

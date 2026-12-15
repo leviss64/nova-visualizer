@@ -1,10 +1,11 @@
 package com.novamonitor.data
 
+import com.novamonitor.model.GameStat
+import com.novamonitor.model.MinMax
+import com.novamonitor.model.Sensor
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Um ponto de medição do console (temperaturas em °C + jogo em execução).
@@ -28,42 +29,46 @@ data class Point(
      * Não é persistido no CSV; ao carregar o arquivo antigo, vale 3 s.
      */
     val intervalSec: Double = 3.0
-)
+) {
+    fun value(sensor: Sensor): Double = when (sensor) {
+        Sensor.CPU -> cpu
+        Sensor.GPU -> gpu
+        Sensor.MEMORY -> memory
+        Sensor.CASE -> caseTemp
+    }
+}
+
+/** Fatia do histórico pronta para o gráfico. [first] é o ponto mais antigo que existe. */
+data class HistorySnapshot(val points: List<Point>, val first: Long, val now: Long)
+
+/** Estatísticas das últimas 24 h e o ranking de jogos dos últimos 7 dias. */
+data class StatsSnapshot(val minMax: Map<Sensor, MinMax>, val games: List<GameStat>)
 
 /**
  * Histórico de temperaturas com retenção em dois níveis.
  *
- * Problema original: 1 ponto a cada 3 s guardado por 7 dias em memória
- * (~200 mil pontos num ArrayList), com `recomputeStats()` varrendo tudo a
- * cada ~30 s, `queryHistory()` copiando/filtrando tudo e poda com
- * `removeAt(0)` — O(n) por remoção. O CSV em disco também nunca era podado.
- *
- * Como funciona agora:
- *  - **recente** ([ArrayDeque] de pontos crus): só os últimos 10 minutos
- *    (~200 pontos). É o que o gráfico "ao vivo" precisa com detalhe;
- *  - **arquivo**: médias de 1 minuto, até 7 dias (~10 mil pontos). Cada
- *    minuto completo é agregado na ingestão, então o total em memória fica
- *    em ~10 mil pontos em vez de ~200 mil;
- *  - poda em lote com `removeFirst()` de [ArrayDeque] (O(1) por remoção) e
- *    o CSV é reescrito podado periodicamente, então o arquivo não cresce
- *    para sempre.
+ *  - **recente** ([ArrayDeque] de pontos crus): só os últimos 10 minutos,
+ *    que é o detalhe necessário para o gráfico "ao vivo";
+ *  - **arquivo**: médias de 1 minuto, até 7 dias. Cada minuto completo é
+ *    agregado na ingestão, então a memória fica em ~10 mil pontos;
+ *  - poda em lote com `removeFirst()` (O(1)) e o CSV é reescrito podado
+ *    periodicamente, então o arquivo não cresce para sempre.
  *
  * A costura entre os dois níveis é feita em [combinedPoints]: só entram
  * médias de minutos totalmente anteriores à janela recente, então nenhum
- * intervalo é contado duas vezes e a emenda (no máximo 60 s) fica abaixo
- * do limiar de quebra de segmento do gráfico (90 s).
+ * intervalo é contado duas vezes.
  *
- * Thread-safety: todos os acessos passam por [lock]; o [MonitorService]
+ * Thread-safety: todos os acessos passam por [lock]; o MonitorService
  * escreve numa thread só e a UI lê via [queryHistory]/[computeStats].
  */
 class HistoryStore(private val filesDir: File) {
 
     companion object {
-        /** Detalhe cru mantido em memória (10 min). */
-        const val RECENT_SECONDS = 600L
+        /** Detalhe cru mantido em memória (2 h). */
+        const val RECENT_SECONDS = 7200L
 
-        /** Retenção total do histórico (7 dias). */
-        const val RETENTION_SECONDS = 7 * 86400L
+        /** Retenção total do histórico (2 h). */
+        const val RETENTION_SECONDS = 7200L
 
         /** A cada N appends, o CSV é reescrito podado. */
         private const val PRUNE_EVERY_APPENDS = 500
@@ -85,6 +90,10 @@ class HistoryStore(private val filesDir: File) {
     private var bucketGame = ""
 
     private var appendsSincePrune = 0
+
+    /** A partir deste instante, o ranking de jogos ignora pontos antigos. */
+    @Volatile
+    private var gamesCutoff = 0L
 
     /** Pontos em ordem cronológica, sem sobreposição entre arquivo e recente. */
     fun combinedPoints(): List<Point> {
@@ -165,8 +174,8 @@ class HistoryStore(private val filesDir: File) {
 
     /**
      * Nome do jogo com vírgula/aspas/quebra de linha não pode ser gravado
-     * cru: antes, o `split(",")` da leitura quebrava a linha. Agora o campo
-     * é escapado no formato CSV (aspas duplas, `"` interno vira `""`).
+     * cru: o campo é escapado no formato CSV (aspas duplas, `"` interno
+     * vira `""`).
      */
     internal fun csvEscape(value: String): String {
         return if (value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) {
@@ -229,10 +238,7 @@ class HistoryStore(private val filesDir: File) {
         }
     }
 
-    /**
-     * Reescreve o CSV mantendo só os últimos 7 dias. Sem isso, o arquivo
-     * crescia sem limite e cada reinício do app relia tudo.
-     */
+    /** Reescreve o CSV mantendo só os últimos 7 dias. */
     fun pruneCsvFile() {
         try {
             val f = File(filesDir, CSV_NAME)
@@ -283,14 +289,40 @@ class HistoryStore(private val filesDir: File) {
         pruneCsvFile()
     }
 
-    // ---- Consultas (mesmo formato JSON de antes, consumido pelo HTML) ----
+    // ---- Consultas ----
 
-    fun queryHistory(winIn: Long, toIn: Long, minT: Long, maxNIn: Int): String {
+    /** Apaga todo o histórico em memória e o CSV do disco. */
+    fun clearAll() {
+        synchronized(lock) {
+            recent.clear()
+            archive.clear()
+            bucketMinute = -1L
+            bucketCount = 0
+            bucketCpu = 0.0
+            bucketGpu = 0.0
+            bucketMemory = 0.0
+            bucketCase = 0.0
+            bucketGame = ""
+        }
+        appendsSincePrune = 0
+        runCatching { File(filesDir, CSV_NAME).delete() }
+    }
+
+    /** Zera só o ranking de jogos; o histórico de temperaturas continua. */
+    fun clearGames() {
+        gamesCutoff = System.currentTimeMillis() / 1000L
+    }
+
+    /**
+     * Fatia do histórico numa janela [winIn] terminando em [toIn] (0 = agora),
+     * reduzida a no máximo [maxNIn] pontos por amostragem com média.
+     */
+    fun queryHistory(winIn: Long, toIn: Long, minT: Long, maxNIn: Int): HistorySnapshot {
         val now = System.currentTimeMillis() / 1000L
         val to = if (toIn <= 0 || toIn > now) now else toIn
-        val win = winIn.coerceIn(60L, 7 * 86400L)
+        val win = winIn.coerceIn(60L, RETENTION_SECONDS)
         val from = max(to - win, minT)
-        val maxN = maxNIn.coerceIn(50, 1000)
+        val maxN = maxNIn.coerceIn(50, 4000)
 
         val points = combinedPoints()
         val firstTs = if (points.isNotEmpty()) max(points.first().t, minT) else now
@@ -321,45 +353,25 @@ class HistoryStore(private val filesDir: File) {
             out
         }
 
-        val arr = JSONArray()
-        for (p in sampled) {
-            arr.put(
-                JSONObject().apply {
-                    put("t", p.t)
-                    put("cpu", p.cpu)
-                    put("gpu", p.gpu)
-                    put("memory", p.memory)
-                    put("case", p.caseTemp)
-                    if (p.game.isNotEmpty()) put("game", p.game)
-                }
-            )
-        }
-        return JSONObject().apply {
-            put("points", arr)
-            put("first", firstTs)
-            put("now", now)
-        }.toString()
+        return HistorySnapshot(points = sampled, first = firstTs, now = now)
     }
 
     /**
      * Estatísticas das últimas 24 h (mín/máx por sensor) e os 5 jogos que
-     * mais esquentam nos últimos 7 dias. Devolve (stats, games) no mesmo
-     * formato JSON de antes.
+     * mais esquentam nos últimos 7 dias.
      *
-     * Peso de tempo: antes, cada ponto valia 3 s (`n * 3 / 60` minutos).
-     * Agora um ponto agregado vale 1 minuto e um ponto cru vale o seu
-     * [Point.intervalSec] (3 s jogando, 10 s parado), e as médias de
-     * CPU/GPU são ponderadas por esse peso — sem isso, os pontos crus
-     * recentes dominariam a média dos jogos.
+     * Peso de tempo: um ponto agregado vale 1 minuto e um ponto cru vale o
+     * seu [Point.intervalSec] (3 s jogando, 10 s parado), e as médias de
+     * CPU/GPU são ponderadas por esse peso.
      */
-    fun computeStats(): Pair<JSONObject?, JSONArray?> {
+    fun computeStats(): StatsSnapshot {
         val now = System.currentTimeMillis() / 1000L
         val day = now - 86400L
         val snapshot = snapshot()
 
-        val mins = mutableMapOf<String, Double>()
-        val maxs = mutableMapOf<String, Double>()
-        fun upd(k: String, v: Double) {
+        val mins = mutableMapOf<Sensor, Double>()
+        val maxs = mutableMapOf<Sensor, Double>()
+        fun upd(k: Sensor, v: Double) {
             mins[k] = min(mins[k] ?: v, v)
             maxs[k] = max(maxs[k] ?: v, v)
         }
@@ -369,12 +381,12 @@ class HistoryStore(private val filesDir: File) {
 
         for (p in snapshot) {
             if (p.t >= day) {
-                upd("cpu", p.cpu)
-                upd("gpu", p.gpu)
-                upd("memory", p.memory)
-                upd("case", p.caseTemp)
+                upd(Sensor.CPU, p.cpu)
+                upd(Sensor.GPU, p.gpu)
+                upd(Sensor.MEMORY, p.memory)
+                upd(Sensor.CASE, p.caseTemp)
             }
-            if (p.game.isNotEmpty() && p.game != "Dashboard") {
+            if (p.game.isNotEmpty() && p.game != "Dashboard" && p.t >= gamesCutoff) {
                 val weightMin = if (p.aggregated) 1.0 else p.intervalSec / 60.0
                 val acc = gamesMap.getOrPut(p.game) { GameAcc() }
                 acc.minutes += weightMin
@@ -384,34 +396,22 @@ class HistoryStore(private val filesDir: File) {
             }
         }
 
-        val stats = if (mins.isEmpty()) {
-            null
-        } else {
-            JSONObject().apply {
-                for (k in mins.keys) {
-                    put(k, JSONArray().apply { put(mins[k]); put(maxs[k]) })
-                }
-            }
-        }
+        val stats = mins.mapValues { (sensor, min) -> MinMax(min, maxs[sensor] ?: min) }
 
-        val sortedGames = gamesMap.entries
+        val games = gamesMap.entries
             .filter { it.value.minutes >= 1.0 }
             .sortedByDescending { (it.value.c + it.value.g) / it.value.minutes }
             .take(5)
-
-        val games = JSONArray().apply {
-            for ((name, a) in sortedGames) {
-                put(
-                    JSONObject().apply {
-                        put("name", name)
-                        put("minutes", a.minutes)
-                        put("avgCpu", a.c / a.minutes)
-                        put("avgGpu", a.g / a.minutes)
-                        put("peak", a.peak)
-                    }
+            .map { (name, a) ->
+                GameStat(
+                    name = name,
+                    minutes = a.minutes,
+                    avgCpu = a.c / a.minutes,
+                    avgGpu = a.g / a.minutes,
+                    peak = a.peak,
                 )
             }
-        }
-        return Pair(stats, games)
+
+        return StatsSnapshot(minMax = stats, games = games)
     }
 }

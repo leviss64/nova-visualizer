@@ -2,4 +2,6 @@
 <resources>
     <!-- Fundo do ícone adaptativo (mesmo verde-escuro do tema escuro do app). -->
     <color name="ic_launcher_background">#111712</color>
+    <!-- Fundo da janela antes do Compose desenhar (tema claro). -->
+    <color name="window_background">#F7F8FF</color>
 </resources>

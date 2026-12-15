@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nova Visualizer</string>
+
+    <!-- Navegación -->
+    <string name="nav_dashboard">Panel</string>
+    <string name="nav_files">Archivos</string>
+    <string name="nav_backup">Copia</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Estado -->
+    <string name="status_connecting">Conectando…</string>
+    <string name="status_online">En línea</string>
+    <string name="status_offline">Sin conexión</string>
+
+    <!-- Sensores -->
+    <string name="sensor_cpu">CPU</string>
+    <string name="sensor_gpu">GPU</string>
+    <string name="sensor_memory">Memoria</string>
+    <string name="sensor_case">Carcasa</string>
+    <string name="sensor_memory_short">Mem</string>
+    <string name="sensor_case_short">Carc.</string>
+
+    <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="temp_normal">Normal</string>
+    <string name="temp_near_limit">Cerca del límite</string>
+    <string name="temp_fan_up">Ventilador acelerando</string>
+    <string name="temp_target">Objetivo %1$s</string>
+    <string name="temp_max">Máx %1$s</string>
+    <string name="range_24h">2 h: %1$s a %2$s</string>
+
+    <!-- Historial -->
+    <string name="history_title">Historial</string>
+    <string name="history_clear">Borrar historial</string>
+    <string name="history_clear_title">¿Borrar el historial de temperaturas?</string>
+    <string name="history_clear_message">Se borrarán todas las temperaturas guardadas (últimas 2 h). Las copias de seguridad no se ven afectadas.</string>
+    <string name="history_cleared">Historial de temperaturas borrado.</string>
+    <string name="deleted_ok">Eliminado: %1$s</string>
+    <string name="delete_failed">No se pudo eliminar: %1$s</string>
+    <string name="clear_temps">Historial de temperaturas</string>
+    <string name="clear_games">Ranking de juegos</string>
+    <string name="games_clear_title">¿Borrar el ranking de juegos?</string>
+    <string name="games_clear_message">Se borra el ranking de juegos más calientes. El historial de temperaturas se conserva.</string>
+    <string name="games_cleared">Ranking de juegos borrado.</string>
+    <string name="cockpit_name">Cockpit</string>
+    <string name="cockpit_enter">Modo Cockpit</string>
+    <string name="cockpit_exit">Salir del modo Cockpit</string>
+    <string name="target_edit">Editar objetivo</string>
+    <string name="target_edit_title">Objetivo: %1$s</string>
+    <string name="target_edit_hint">Temperatura ideal</string>
+    <string name="target_edit_note">Esto solo cambia los avisos y colores de la app. No se modifica nada en la consola.</string>
+    <string name="target_reset">Quitar</string>
+    <string name="window_5m">5 min</string>
+    <string name="window_15m">15 min</string>
+    <string name="window_1h">1 h</string>
+    <string name="window_30m">30 min</string>
+    <string name="window_2h">2 h</string>
+    <string name="live">En vivo</string>
+    <string name="collecting">Recopilando datos…</string>
+    <string name="now_label">ahora</string>
+    <string name="hottest_games">Juegos más calientes</string>
+    <string name="game_avg">CPU %1$s · GPU %2$s</string>
+    <string name="no_games">Aún no hay juegos registrados</string>
+
+    <!-- Memoria -->
+    <string name="memory_title">RAM</string>
+    <string name="memory_used">En uso</string>
+    <string name="memory_free">Libre</string>
+
+    <!-- Juego -->
+    <string name="now_playing">Ahora: %1$s</string>
+    <string name="no_game">Ningún juego en ejecución</string>
+
+    <!-- Conexión -->
+    <string name="connect_title">Conéctate a tu Xbox 360</string>
+    <string name="connect_hint">Misma red Wi-Fi que la consola. «auto» la encuentra solo.</string>
+    <string name="connect_ip_label">IP de la consola o auto</string>
+    <string name="connect_ip_placeholder">auto</string>
+    <string name="connect_ftp_section">Archivos (FTP)</string>
+    <string name="connect_ftp_hint">Servidor FTP de Aurora · por defecto xboxftp / xboxftp</string>
+    <string name="connect_nova_section">Monitorización (NOVA)</string>
+    <string name="connect_nova_hint">API del plugin NOVA · por defecto xboxhttp / xboxhttp</string>
+    <string name="connect_user_label">Usuario</string>
+    <string name="connect_pass_label">Contraseña</string>
+    <string name="connect_save_credentials">Guardar credenciales</string>
+    <string name="connect_button">Conectar</string>
+    <string name="connecting">Conectando…</string>
+
+    <!-- Archivos -->
+    <string name="files_title">Archivos</string>
+    <string name="files_empty">Esta carpeta está vacía</string>
+    <string name="files_game_running">Un juego está en ejecución, así que el FTP de Aurora está en pausa. La monitorización sigue funcionando.</string>
+    <string name="ftp_paused_title">FTP en pausa</string>
+    <string name="ftp_paused_body">Aurora pausa el FTP mientras hay un juego en ejecución. Vuelve al Panel y se reconectará solo.</string>
+    <string name="action_download">Descargar</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_copy">Copiar</string>
+    <string name="action_move">Mover</string>
+    <string name="action_paste">Pegar aquí</string>
+    <string name="action_new_folder">Nueva carpeta</string>
+    <string name="action_upload">Enviar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_disconnect">Desconectar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="dialog_rename_title">Renombrar</string>
+    <string name="dialog_rename_label">Nuevo nombre</string>
+    <string name="dialog_new_folder_title">Nueva carpeta</string>
+    <string name="dialog_new_folder_label">Nombre de la carpeta</string>
+    <string name="dialog_delete_title">¿Eliminar?</string>
+    <string name="dialog_delete_message">«%1$s» se eliminará permanentemente de la consola. No hay papelera.</string>
+    <string name="dialog_delete_folder_message">La carpeta «%1$s» y todo su contenido se eliminarán permanentemente de la consola. No hay papelera.</string>
+    <string name="clipboard_waiting">%1$s esperando para pegar</string>
+    <string name="transfer_downloading">Descargando</string>
+    <string name="transfer_uploading">Enviando</string>
+    <string name="transfer_progress">%1$d%%</string>
+    <string name="transfer_files">%1$d de %2$d</string>
+    <string name="upload_done">%1$d archivo(s) enviado(s).</string>
+    <string name="logs_title">Registro de actividad</string>
+
+    <!-- Copias de seguridad -->
+    <string name="backup_title">Copia de seguridad</string>
+    <string name="backup_profiles_title">Perfiles en la consola</string>
+    <string name="backup_profiles_hint">Busca los perfiles de Xbox 360 en Content/ de cada dispositivo.</string>
+    <string name="backup_find_profiles">Buscar perfiles</string>
+    <string name="backup_selected">%1$d seleccionado(s)</string>
+    <string name="backup_start">Hacer copia de los seleccionados</string>
+    <string name="backup_local_title">Copias en este teléfono</string>
+    <string name="backup_find_local">Buscar copias</string>
+    <string name="backup_restore">Restaurar</string>
+    <string name="backup_delete">Eliminar</string>
+    <string name="backup_origin">Origen: %1$s</string>
+    <string name="backup_restore_confirm_title">¿Restaurar la copia?</string>
+    <string name="backup_restore_confirm_body">Los archivos vuelven a «%1$s» en la consola, manteniendo las rutas originales. Cada archivo se verifica con SHA-256 antes y después del envío.</string>
+    <string name="backup_delete_confirm_title">¿Eliminar esta copia?</string>
+    <string name="backup_delete_confirm_body">«%1$s» se eliminará del teléfono. La consola no se toca.</string>
+    <string name="backup_save_folder">Carpeta de guardado</string>
+    <string name="backup_choose_folder">Elegir carpeta</string>
+    <string name="backup_manifest_note">Cada copia guarda un manifiesto SHA-256 para verificarla y restaurarla después.</string>
+    <string name="backup_progress_title">Copia en curso</string>
+    <string name="restore_progress_title">Restauración en curso</string>
+    <string name="backup_done">Copia completada.</string>
+    <string name="restore_done">Restauración completada.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_palette">Estilo de color</string>
+    <string name="palette_nova">Nova</string>
+    <string name="palette_dynamic">Material You</string>
+    <string name="settings_amoled">Negro puro (AMOLED)</string>
+    <string name="settings_amoled_desc">Superficies negras en el tema oscuro, manteniendo los colores de acento.</string>
+    <string name="settings_motion">Animaciones</string>
+    <string name="motion_full">Completas</string>
+    <string name="motion_medium">Medias</string>
+    <string name="motion_fast">Rápidas</string>
+    <string name="motion_off">Desactivadas</string>
+    <string name="settings_dock_labels">Rótulos del dock</string>
+    <string name="settings_dock_labels_desc">Muestra el nombre de la pestaña seleccionada en el panel inferior.</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Sistema</string>
+    <string name="language_pt">Português</string>
+    <string name="language_en">English</string>
+    <string name="language_es">Español</string>
+    <string name="settings_unit">Unidad de temperatura</string>
+    <string name="settings_connection">Conexión</string>
+    <string name="settings_console">Consola</string>
+    <string name="settings_connected_to">Conectado a %1$s</string>
+    <string name="settings_not_connected">Sin conexión</string>
+    <string name="settings_save_logs">Guardar registro</string>
+    <string name="settings_monitoring_note">La notificación de temperatura funciona mientras la app está conectada a la consola.</string>
+    <string name="settings_github">Proyecto en GitHub</string>
+    <string name="about_license">Licencia GPL-3.0</string>
+    <string name="settings_save_folder">Carpeta de guardado</string>
+    <string name="settings_save_folder_default">Descargas (predeterminado)</string>
+    <string name="settings_clear_logs">Borrar registro</string>
+    <string name="settings_monitoring">Monitorización</string>
+    <string name="settings_notifications">Notificación de temperaturas</string>
+    <string name="about_tagline">Monitor y gestor FTP para tu Xbox 360</string>
+    <string name="about_built_with">Kotlin · Jetpack Compose · Material 3 Expressive</string>
+    <string name="about_made_by">Hecho con 💚 para la comunidad de Xbox 360</string>
+    <string name="welcome_body">Monitoriza y gestiona tu Xbox 360 desde el bolsillo.</string>
+    <string name="changelog_title">Novedades de la %1$s</string>
+    <string name="changelog_native">Interfaz nativa en Kotlin + Compose, en lugar de la página HTML integrada de la 1.x</string>
+    <string name="changelog_expressive">Diseño Material 3 Expressive con muelles, formas que mutan y dock flotante</string>
+    <string name="changelog_languages">Portugués, inglés y español (la versión HTML solo tenía PT y EN)</string>
+    <string name="changelog_targets">Objetivo de temperatura editable por componente, con escalas de referencia de Xbox 360 (solo en la app)</string>
+    <string name="changelog_notifications">Notificación de temperaturas en primer plano con sonido predeterminado y opción de desactivar la monitorización</string>
+    <string name="changelog_themes">Paleta azul espacial, Material You y AMOLED negro puro</string>
+    <string name="changelog_monitor">Temperaturas en vivo, juego, RAM e historial preciso de 2 h</string>
+    <string name="changelog_ftp">Gestor FTP con copia de perfiles y restauración verificada por SHA-256</string>
+    <string name="changelog_updater">Actualizador integrado que instala nuevas versiones desde el repositorio</string>
+    <string name="tour_painel_body">Temperaturas, juego en ejecución y memoria de un vistazo.</string>
+    <string name="tour_painel_1">Mantén pulsado un card de temperatura para fijar su objetivo ideal (solo en la app).</string>
+    <string name="tour_painel_2">El menú de la papelera borra el historial de temperaturas o el ranking de juegos.</string>
+    <string name="tour_painel_3">Toca o arrastra el gráfico para leer temperaturas pasadas.</string>
+    <string name="tour_files_body">Explora, descarga y envía archivos por el FTP de Aurora.</string>
+    <string name="tour_files_1">Desliza hacia abajo para actualizar la carpeta.</string>
+    <string name="tour_files_2">El menú + envía archivos del teléfono o crea carpetas.</string>
+    <string name="tour_files_3">Atrás sube una carpeta.</string>
+    <string name="tour_backup_body">Mantén tus perfiles seguros y restáuralos cuando lo necesites.</string>
+    <string name="tour_backup_1">Encuentra los perfiles guardados en Content/ de la consola.</string>
+    <string name="tour_backup_2">Cada copia lleva un manifiesto SHA-256.</string>
+    <string name="tour_backup_3">La restauración devuelve cada archivo a su ruta original.</string>
+    <string name="tour_settings_body">Personaliza la app.</string>
+    <string name="tour_settings_1">Paletas predeterminada y Material You, AMOLED y rótulos del dock opcionales.</string>
+    <string name="tour_settings_2">Activa o desactiva la notificación de temperatura.</string>
+    <string name="tour_settings_3">Los objetivos y temas nunca cambian nada en la consola.</string>
+    <string name="tour_settings_4">Activa o desactiva la búsqueda automática de actualizaciones.</string>
+    <string name="welcome_done_title">Todo listo</string>
+    <string name="welcome_done_body">Puedes repetir este tour cuando quieras en Ajustes › Acerca de.</string>
+    <string name="welcome_skip">Saltar</string>
+    <string name="welcome_next">Siguiente</string>
+    <string name="welcome_back">Atrás</string>
+    <string name="welcome_start">Empezar</string>
+    <string name="settings_replay_tour">Repetir el tour</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_logout">Desconectar y salir</string>
+    <string name="settings_logout_desc">Detiene la monitorización y borra las credenciales guardadas.</string>
+
+    <!-- Errores -->
+    <string name="error_generic">Error de conexión</string>
+    <string name="error_console_not_found">Consola no encontrada en la red Wi-Fi</string>
+    <string name="error_invalid_token">Token no válido devuelto por NOVA</string>
+    <string name="error_no_response">Sin respuesta de la consola</string>
+    <string name="error_bad_credentials">Usuario o contraseña incorrectos</string>
+    <string name="error_http">La consola respondió HTTP %1$d</string>
+    <string name="error_not_connected">No conectado. Conéctate primero.</string>
+    <string name="error_folder_access">La carpeta de guardado ya no es accesible. Elígela de nuevo.</string>
+    <string name="error_no_profiles">No se encontró ningún perfil en Content/ de los dispositivos.</string>
+    <string name="error_no_backups">No se encontró ninguna copia en Descargas ni en la carpeta elegida.</string>
+    <string name="error_backup_not_found">Copia no encontrada. Busca de nuevo.</string>
+    <string name="error_choose_folder">Elige una carpeta de guardado en esta versión de Android.</string>
+
+    <!-- Notificaciones y servicio -->
+    <string name="notif_channel_status">Monitorización</string>
+    <string name="notif_channel_alert">Alertas de temperatura</string>
+    <string name="notif_connecting">Conectando a Xbox 360…</string>
+    <string name="notif_searching">Buscando la consola en la red Wi-Fi…</string>
+    <string name="notif_no_connection">Sin conexión con la consola</string>
+    <string name="notif_critical_title">Temperatura crítica</string>
+    <string name="notif_cpu_reached">¡CPU alcanzó %1$d°C!</string>
+    <string name="notif_gpu_reached">¡GPU alcanzó %1$d°C!</string>
+    <string name="notif_temps">CPU %1$d°C • GPU %2$d°C • Mem %3$d°C • Carcasa %4$d°C</string>
+    <string name="changelog_title_first">Novedades respecto a la versión HTML</string>
+    <string name="changelog_cockpit">Modo Cockpit: panel horizontal con la pantalla siempre encendida</string>
+    <string name="tour_cockpit_body">Convierte un teléfono viejo en un panel de rendimiento.</string>
+    <string name="tour_cockpit_1">Ábrelo con el botón de velocidad en el Panel.</string>
+    <string name="tour_cockpit_2">Diseño horizontal con temperaturas, gráfico, juego y RAM.</string>
+    <string name="tour_cockpit_3">La pantalla permanece encendida mientras el modo Cockpit está activo.</string>
+    <string name="settings_updates">Actualizaciones</string>
+    <string name="settings_auto_update">Buscar automáticamente</string>
+    <string name="settings_auto_update_desc">Busca nuevas versiones en GitHub al abrir la app.</string>
+    <string name="update_check_now">Buscar actualizaciones</string>
+    <string name="update_up_to_date">Última versión instalada</string>
+    <string name="update_dialog_title">Actualización disponible</string>
+    <string name="update_later">Después</string>
+    <string name="update_latest">Más reciente</string>
+    <string name="update_found">Actualización disponible</string>
+    <string name="update_available">Versión %1$s disponible</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_error">No se pudo comprobar: %1$s</string>
+</resources>

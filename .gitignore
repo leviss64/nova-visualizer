@@ -1,27 +1,26 @@
-# Android / Gradle
-*.iml
+# Gradle / Android
 .gradle/
-local.properties
-.idea/
 build/
-app/build/
+local.properties
+*.iml
+.idea/
 captures/
 .externalNativeBuild/
 .cxx/
+*.hprof
+
+# Chaves e segredos
+# (a chave de assinatura vive fora do repositório; keystore.properties é local)
+*.jks
+*.keystore
+keystore.properties
+
+# Artefatos de build
 *.apk
 *.aab
 *.ap_
 *.dex
 
-# Arquivos gerados pelo Android Studio
-*.jks
-*.keystore
-local.properties
-
-# Sistema operacional
-.DS_Store
-Thumbs.db
-
-# Logs e temporários
-*.log
-*.tmp
+# Artefatos de depuração
+ui.xml
+tela.png

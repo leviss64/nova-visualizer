@@ -1,16 +1,15 @@
-# Regras do R8 para o release (minifyEnabled + shrinkResources).
-# Sem elas, o build de release pode quebrar o app em tempo de execução.
-
-# A ponte JavaScript é chamada por reflexão pela WebView: os métodos
-# anotados com @JavascriptInterface não podem ser removidos nem renomeados.
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
-
-# Serviço em primeiro plano e cliente de rede, referenciados por nome no
-# Manifest e via reflexão.
+# O serviço em primeiro plano é instanciado pelo sistema Android.
 -keep class com.novamonitor.service.MonitorService { *; }
--keep class com.novamonitor.data.NovaClient { *; }
 
-# EncryptedSharedPreferences / MasterKey (androidx.security).
+# Preferências criptografadas: o Keystore/security-crypto usa classes por
+# reflexão, e os nomes das chaves precisam sobreviver ao R8.
+-keep class com.novamonitor.data.SecurePrefs { *; }
 -keep class androidx.security.crypto.** { *; }
+
+# Conscrypt pode não existir em todos os aparelhos.
+-dontwarn org.conscrypt.**
+
+# Anotações só de compilação usadas pelo Tink (via security-crypto): não
+# existem no runtime e o R8 reclama delas.
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**

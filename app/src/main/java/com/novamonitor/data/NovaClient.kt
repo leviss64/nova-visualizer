@@ -1,5 +1,6 @@
 package com.novamonitor.data
 
+import com.novamonitor.model.MonitorError
 import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.InetSocketAddress
@@ -13,21 +14,16 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
+/** Erro tipado da API do NOVA, para a UI traduzir com string resources. */
+class NovaException(val error: MonitorError, cause: Throwable? = null) : Exception(cause)
+
 /**
- * Cliente HTTP mínimo da API REST do plugin NOVA (Aurora, Xbox 360 destravado — RGH, JTAG ou Bad Update).
+ * Cliente HTTP mínimo da API REST do plugin NOVA (Aurora, Xbox 360
+ * destravado — RGH, JTAG ou Bad Update).
  *
  * Endpoints usados (porta padrão 9999, HTTP local, autenticação por JWT):
  *  - POST /authenticate (form: username, password) -> {"token": "..."}
  *  - GET  /temperature, /memory, /title, /smc (header Authorization: Bearer)
- *
- * Otimizações em relação à versão original:
- *  - toda conexão é fechada com `disconnect()` em `finally` (antes, as
- *    conexões ficavam abertas e o pool de keep-alive podia esgotar);
- *  - o retry de 401 (reautenticar e repetir uma vez) está centralizado em
- *    [getJsonAuth], em vez de repetido em cada chamada;
- *  - a descoberta do console tem early-exit: o primeiro console que responder
- *    vence e o resto da varredura é cancelado (antes, `invokeAll` esperava
- *    as 508 tentativas terminarem mesmo após já ter achado o console).
  */
 object NovaClient {
 
@@ -61,7 +57,7 @@ object NovaClient {
      *
      * Ordem:
      *  1. tenta primeiro o último endereço que funcionou ([knownBase]), sem
-     *     varrer a rede — no uso normal, é ele que responde;
+     *     varrer a rede;
      *  2. caso contrário, varre o /24 de cada interface IPv4 ativa (exceto
      *     loopback e link-local), portas 9999 e 80, com 48 threads. O
      *     primeiro endereço que responder como NOVA vence e o resto é
@@ -77,8 +73,7 @@ object NovaClient {
             if (isNova(base)) return base
         }
 
-        // 2. Prefixos /24 das interfaces ativas (rede Wi-Fi e demais redes
-        // locais; loopback e link-local não levam a um console).
+        // 2. Prefixos /24 das interfaces ativas.
         val prefixes = LinkedHashSet<String>()
         try {
             val ifaces = NetworkInterface.getNetworkInterfaces() ?: return null
@@ -121,8 +116,7 @@ object NovaClient {
                 }
             }
 
-            // Early-exit: devolve o primeiro console encontrado, sem esperar
-            // as demais tentativas (antes, invokeAll aguardava as 508).
+            // Early-exit: devolve o primeiro console encontrado.
             val deadline = System.currentTimeMillis() + scanTimeoutMs
             repeat(submitted) {
                 val remaining = deadline - System.currentTimeMillis()
@@ -158,15 +152,16 @@ object NovaClient {
             val body = "username=${URLEncoder.encode(user, "UTF-8")}&password=${URLEncoder.encode(pass, "UTF-8")}"
             conn.outputStream.use { it.write(body.toByteArray()) }
 
-            if (conn.responseCode == 401 || conn.responseCode == 403) {
-                throw Exception("Usuário ou senha incorretos")
+            val code = conn.responseCode
+            if (code == 401 || code == 403) {
+                throw NovaException(MonitorError.BadCredentials)
             }
-            if (conn.responseCode != 200) {
-                throw Exception("Nova respondeu HTTP ${conn.responseCode}")
+            if (code != 200) {
+                throw NovaException(MonitorError.Http(code))
             }
             val res = conn.inputStream.bufferedReader().readText()
             val token = JSONObject(res).optString("token", "")
-            if (token.isEmpty()) throw Exception("Token inválido retornado pelo Nova")
+            if (token.isEmpty()) throw NovaException(MonitorError.InvalidToken)
             return token
         } finally {
             conn?.disconnect()

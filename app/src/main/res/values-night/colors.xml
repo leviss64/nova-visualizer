@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo da janela antes do Compose desenhar (tema escuro). -->
+    <color name="window_background">#0B0E17</color>
+</resources>
