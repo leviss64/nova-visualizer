@@ -29,6 +29,16 @@ O Novo Visualizer conversa com o console na sua rede local: lê as temperaturas 
 **Atualizações**
 - O app verifica as releases deste repositório, baixa o APK e abre o instalador do Android.
 
+## Capturas de tela
+
+| Painel | Modo Cockpit | Arquivos |
+| --- | --- | --- |
+| ![Painel](docs/screenshots/Home.png) | ![Modo Cockpit](docs/screenshots/Cockpit-mode.png) | ![Arquivos](docs/screenshots/Files.png) |
+
+| Backup | Ajustes |
+| --- | --- |
+| ![Backup](docs/screenshots/Backup.png) | ![Ajustes](docs/screenshots/Settings.png) |
+
 ## Requisitos
 
 - Xbox 360 destravado (RGH/JTAG ou Bad Update) com **Aurora + NOVA** ativos. O NOVA já vem com o Aurora desde a 0.7b.
