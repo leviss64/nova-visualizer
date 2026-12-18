@@ -12,6 +12,7 @@ import com.novamonitor.data.FtpClient
 import com.novamonitor.data.LocalStorage
 import com.novamonitor.data.NovaClient
 import com.novamonitor.data.SecurePrefs
+import com.novamonitor.data.TempbcastSource
 import com.novamonitor.service.MonitorService
 import java.io.File
 import java.io.FileInputStream
@@ -185,6 +186,39 @@ class ConsoleSession(context: Context) {
         conn.update { it.copy(busy = true, error = null) }
         executor.execute {
             try {
+                val caps = (app.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager)
+                    ?.let { cm -> cm.activeNetwork?.let { cm.getNetworkCapabilities(it) } }
+                val method = app.getSharedPreferences("nova_ui", Context.MODE_PRIVATE)
+                    .getString("source_method", "nova") ?: "nova"
+                if (method == "dashlaunch") {
+                    if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                        throw Exception(str(R.string.error_no_network))
+                    }
+                } else if (caps == null) {
+                    throw Exception(str(R.string.error_no_network))
+                }
+                if (method == "dashlaunch") {
+                    // Fonte DashLaunch: só escuta o broadcast UDP, sem NOVA/FTP.
+                    val ip = if (ipInput.isBlank() || ipInput.equals("auto", ignoreCase = true)) {
+                        TempbcastSource.discover(app)
+                            ?: throw Exception(str(R.string.error_tempbcast_not_found))
+                    } else {
+                        ipInput.trim()
+                    }
+                    prefs.edit().putString(KEY_IP, ip).apply()
+                    secure.edit().putString("ip_input", ip).apply()
+                    startMonitoring()
+                    conn.value = ConsoleConn(
+                        connected = true,
+                        ftpConnected = false,
+                        ftpPaused = false,
+                        busy = false,
+                        ip = ip,
+                    )
+                    log("Escutando tempbcast do DashLaunch em $ip (aguardando pacotes)…")
+                    return@execute
+                }
+
                 val ip = if (ipInput.isBlank() || ipInput.equals("auto", ignoreCase = true)) {
                     ConsoleDiscovery.discover(prefs.getString(KEY_IP, null)) { log(it) }
                         ?: throw Exception(str(R.string.error_console_not_found))
@@ -269,12 +303,15 @@ class ConsoleSession(context: Context) {
     }
 
     fun disconnect() {
+        // Para o serviço ANTES de qualquer limpeza demorada: o ftp.quit()
+        // pode bloquear por segundos e, se o processo morresse nesse meio,
+        // o serviço sticky voltava sozinho com a notificação.
+        app.stopService(Intent(app, MonitorService::class.java))
         executor.execute {
             runCatching { ftp?.quit() }
             ftp = null
             currentPath = "/"
             files.value = FilesState()
-            app.stopService(Intent(app, MonitorService::class.java))
             conn.value = ConsoleConn()
             log("Disconnected.")
         }
@@ -333,6 +370,10 @@ class ConsoleSession(context: Context) {
      * fechamos a conexão; ao voltar ao Dashboard, tentamos reconectar.
      */
     fun onGameChanged(playing: Boolean) {
+        // No modo DashLaunch não existe FTP para pausar.
+        if (app.getSharedPreferences("nova_ui", Context.MODE_PRIVATE)
+                .getString("source_method", "nova") == "dashlaunch"
+        ) return
         if (playing) {
             if (conn.value.ftpPaused) return
             executor.execute {

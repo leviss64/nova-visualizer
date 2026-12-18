@@ -18,8 +18,8 @@
     <string name="sensor_gpu">Placa de vídeo</string>
     <string name="sensor_memory">Memória</string>
     <string name="sensor_case">Carcaça</string>
-    <string name="sensor_memory_short">Mem</string>
-    <string name="sensor_case_short">Carcaça</string>
+    <string name="sensor_memory_short">MEM</string>
+    <string name="sensor_case_short">CHA</string>
 
     <string name="unit_celsius">°C</string>
     <string name="unit_fahrenheit">°F</string>
@@ -177,18 +177,56 @@
     <string name="settings_not_connected">Não conectado</string>
     <string name="settings_save_logs">Salvar registro</string>
     <string name="settings_monitoring_note">A notificação com as temperaturas roda enquanto o app está conectado ao console.</string>
+    <string name="settings_battery">Uso irrestrito de bateria</string>
+    <string name="settings_battery_desc">Impede o Android de suspender a coleta em segundo plano (Doze).</string>
+    <string name="settings_battery_allow">Permitir</string>
+    <string name="settings_battery_granted">Permitido</string>
+    <string name="settings_background_note">O app não conecta nada sozinho: o serviço só roda depois que você abre e conecta. Para parar, use "Sair" na tela principal. Se ainda parar com a tela apagada, mantenha a tela acesa (modo Cockpit): alguns aparelhos cortam o Wi-Fi com ela apagada.</string>
     <string name="settings_github">Projeto no GitHub</string>
     <string name="about_license">Licença GPL-3.0</string>
     <string name="settings_save_folder">Pasta de salvamento</string>
     <string name="settings_save_folder_default">Download (padrão)</string>
     <string name="settings_clear_logs">Limpar registro</string>
     <string name="settings_monitoring">Monitoramento</string>
+    <string name="source_label">Fonte de monitoramento</string>
+    <string name="source_nova">Aurora (NOVA)</string>
+    <string name="source_dashlaunch">DashLaunch</string>
+    <string name="source_hint">Vale na próxima conexão. O modo DashLaunch não tem FTP, RAM nem arquivos.</string>
+    <string name="source_badge_aurora">via Aurora</string>
+    <string name="source_badge_dashlaunch">via DashLaunch</string>
+    <string name="ftp_unavailable_dashlaunch">FTP e backups não estão disponíveis conectado pelo DashLaunch. Use o Aurora para arquivos e backups.</string>
+    <string name="source_change_title">Trocar a fonte?</string>
+    <string name="source_change_body">Para aplicar a nova fonte de monitoramento, a conexão atual será reiniciada.</string>
+    <string name="source_change_restart">Reiniciar agora</string>
+    <string name="source_change_later">Reiniciar depois</string>
+    <string name="dashlaunch_notice_title">Modo DashLaunch</string>
+    <string name="dashlaunch_notice_body">Sem FTP (Arquivos e Backup indisponíveis). Sem memória RAM livre. Os máximos oficiais só aparecem se você já conectou pelo Aurora antes. Requer tempbcast = true no launch.ini e a mesma rede Wi-Fi.</string>
+    <string name="dashlaunch_notice_accept">Entendi, conectar</string>
+    <string name="dashlaunch_howto">Tutorial completo: Ajustes › Sobre › Projeto no GitHub.</string>
+    <string name="help_open">Como conectar?</string>
+    <string name="help_repo_hint">Tutorial e documentação</string>
+    <string name="help_title">Como conectar</string>
+    <string name="help_aurora_title">Aurora (NOVA)</string>
+    <string name="help_aurora_body">Console ligado e destravado, na mesma rede Wi-Fi do celular. Deixe o IP em auto ou digite o IP e informe usuário e senha do NOVA.</string>
+    <string name="help_dashlaunch_title">DashLaunch (tempbcast)</string>
+    <string name="help_dashlaunch_body">No launch.ini (raiz do USB/HD), na seção [Settings], defina as linhas abaixo, salve, reinicie o console, escolha DashLaunch e deixe o IP em auto.</string>
+    <string name="help_trouble_title">Não conseguiu?</string>
+    <string name="help_trouble_body">Confira o Wi-Fi, se o console está na mesma rede e se nenhum jogo está rodando (o Aurora pausa o FTP). Se o auto falhar, tente o IP do console.</string>
     <string name="settings_notifications">Notificação com as temperaturas</string>
     <string name="about_tagline">Monitor e gerenciador FTP do seu Xbox 360</string>
     <string name="about_built_with">Kotlin · Jetpack Compose · Material 3 Expressive</string>
     <string name="about_made_by">Feito com 💚 para a comunidade Xbox 360</string>
     <string name="welcome_body">Monitore e gerencie seu Xbox 360 do seu bolso.</string>
     <string name="changelog_title">Novidades da %1$s</string>
+    <string name="changelog_21_dashlaunch">Nova fonte DashLaunch (tempbcast): monitore sem o Aurora</string>
+    <string name="changelog_21_cockpit">Modo Cockpit: painel horizontal com a tela sempre acesa</string>
+    <string name="changelog_21_ui">Seletor de fonte de monitoramento, atualizações mais claras e link do tutorial no login</string>
+    <string name="changelog_21_fixes">Gráfico do histórico mais limpo, correções na pausa do FTP e vários refinamentos de interface</string>
+    <string name="welcome_project_title">Projeto independente</string>
+    <string name="welcome_project_body">Totalmente open source (GPL-3.0), sem fins lucrativos e feito para a comunidade Xbox 360.</string>
+    <string name="welcome_project_1">Sem nenhuma relação com o NOVA ou o Aurora.</string>
+    <string name="welcome_project_2">Sem relação com a Microsoft.</string>
+    <string name="welcome_project_3">Xbox 360, Aurora e NOVA pertencem aos seus respectivos donos.</string>
     <string name="changelog_native">Interface nativa em Kotlin + Compose, no lugar da página HTML embutida da 1.x</string>
     <string name="changelog_expressive">Design Material 3 Expressive com molas, formas que morfam e dock flutuante</string>
     <string name="changelog_languages">Português, inglês e espanhol (a versão HTML tinha só PT e EN)</string>
@@ -225,6 +263,17 @@
     <string name="settings_version">Versão %1$s</string>
     <string name="settings_logout">Desconectar e sair</string>
     <string name="settings_logout_desc">Para o monitoramento e apaga as credenciais salvas.</string>
+    <string name="exit_title">Sair do app?</string>
+    <string name="exit_message">Fechar serviço e sair?</string>
+    <string name="exit_confirm">Sair</string>
+
+    <!-- Acessibilidade e estados -->
+    <string name="history_previous">Anterior</string>
+    <string name="history_next">Próximo</string>
+    <string name="more_options">Mais opções</string>
+    <string name="password_show">Mostrar senha</string>
+    <string name="password_hide">Ocultar senha</string>
+    <string name="logs_empty">Nenhum registro</string>
 
     <!-- Erros -->
     <string name="error_generic">Erro de conexão</string>
@@ -233,6 +282,8 @@
     <string name="error_no_response">Sem resposta do console</string>
     <string name="error_bad_credentials">Usuário ou senha incorretos</string>
     <string name="error_http">O console respondeu HTTP %1$d</string>
+    <string name="error_no_network">Sem conexão Wi-Fi. Ligue o Wi-Fi e tente de novo.</string>
+    <string name="error_tempbcast_not_found">Nenhum pacote do DashLaunch recebido. Confira tempbcast = true no launch.ini e se o console está na mesma rede.</string>
     <string name="error_not_connected">Não conectado. Conecte primeiro.</string>
     <string name="error_folder_access">A pasta de salvamento não está mais acessível. Escolha de novo.</string>
     <string name="error_no_profiles">Nenhum perfil encontrado em Content/ dos dispositivos do console.</string>

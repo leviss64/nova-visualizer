@@ -63,6 +63,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,6 +77,7 @@ import com.novamonitor.data.HistorySnapshot
 import com.novamonitor.data.UiSettings
 import com.novamonitor.model.GameStat
 import com.novamonitor.model.MonitorState
+import com.novamonitor.model.MonitorSource
 import com.novamonitor.model.Sensor
 import com.novamonitor.ui.ImmersiveController
 import com.novamonitor.ui.LocalImmersive
@@ -122,7 +125,7 @@ fun DashboardScreen(vm: NovaViewModel) {
     LaunchedEffect(Unit) {
         while (true) {
             vm.loadHistory()
-            delay(5000)
+            delay(1000)
         }
     }
 
@@ -135,11 +138,10 @@ fun DashboardScreen(vm: NovaViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { DashboardHeader(state, onCockpit = { vm.setCockpit(true) }) }
-        if (conn.ftpPaused) item { InfoBanner(stringResource(R.string.files_game_running)) }
         state.error?.let { error -> item { ErrorBanner(error) } }
         item { GameCard(state.game, index = 0) }
         item { SensorGrid(state, unit, userTargets, vm::setSensorTarget) }
-        item { MemoryCard(state.memory, index = 2) }
+        if (state.memory != null) item { MemoryCard(state.memory, index = 2) }
         item {
             HistorySection(
                 history = history,
@@ -148,6 +150,7 @@ fun DashboardScreen(vm: NovaViewModel) {
                 unit = unit,
                 onWindow = vm::setHistoryWindow,
                 onShift = vm::shiftHistory,
+                onPan = vm::panHistory,
                 onLive = vm::goLive,
                 onClearHistory = vm::clearHistory,
                 onClearGames = vm::clearGames,
@@ -163,6 +166,7 @@ fun DashboardScreen(vm: NovaViewModel) {
 private fun DashboardHeader(state: MonitorState, onCockpit: () -> Unit) {
     val context = LocalContext.current
     var taps by remember { mutableIntStateOf(0) }
+    val appName = stringResource(R.string.app_name)
     val version = remember(context) {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -172,11 +176,18 @@ private fun DashboardHeader(state: MonitorState, onCockpit: () -> Unit) {
         Modifier.fillMaxWidth().padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MorphingOrbitMark(
-            dimension = 42.dp,
-            trigger = taps,
-            modifier = Modifier.springClickable(CircleShape) { taps++ },
-        )
+        Box(
+            Modifier
+                .size(48.dp)
+                .semantics { contentDescription = appName }
+                .springClickable(CircleShape) { taps++ },
+            contentAlignment = Alignment.Center,
+        ) {
+            MorphingOrbitMark(
+                dimension = 42.dp,
+                trigger = taps,
+            )
+        }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -185,7 +196,10 @@ private fun DashboardHeader(state: MonitorState, onCockpit: () -> Unit) {
                 maxLines = 1,
             )
             Text(
-                "v$version",
+                "v$version · " + stringResource(
+                    if (state.source == MonitorSource.DASHLAUNCH) R.string.source_badge_dashlaunch
+                    else R.string.source_badge_aurora
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .65f),
                 fontStyle = FontStyle.Italic,
@@ -242,6 +256,7 @@ private fun HistorySection(
     unit: String,
     onWindow: (Long) -> Unit,
     onShift: (Int) -> Unit,
+    onPan: (Long) -> Unit,
     onLive: () -> Unit,
     onClearHistory: () -> Unit,
     onClearGames: () -> Unit,
@@ -305,6 +320,8 @@ private fun HistorySection(
                 windowSec = window,
                 unit = unit,
                 live = end == 0L,
+                end = end,
+                onPanSeconds = onPan,
             )
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -326,10 +343,10 @@ private fun HistorySection(
                     }
                 }
                 IconButton({ onShift(-1) }) {
-                    Icon(NovaIcons.ChevronLeft, contentDescription = null)
+                    Icon(NovaIcons.ChevronLeft, contentDescription = stringResource(R.string.history_previous))
                 }
                 IconButton({ onShift(1) }) {
-                    Icon(NovaIcons.ChevronRight, contentDescription = null)
+                    Icon(NovaIcons.ChevronRight, contentDescription = stringResource(R.string.history_next))
                 }
             }
         }

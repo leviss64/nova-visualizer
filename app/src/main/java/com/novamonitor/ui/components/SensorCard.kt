@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -90,14 +91,9 @@ fun SensorCard(
     // o máximo oficial do componente na barra. O sensor do case não tem
     // máximo oficial, então nele o alvo ideal nem se aplica.
     val targetV = if (sensor == Sensor.CASE) null else userTarget?.takeIf { it.isFinite() }
-    // A placa-mãe nem sempre tem máximo no SMC; nesse caso usa o pico
-    // observado nas últimas 2 h para o card ficar completo. O sensor do case
-    // não tem máximo oficial, então nele nada de "Máx".
-    val maxV = if (sensor == Sensor.CASE) {
-        null
-    } else {
-        max?.takeIf { it.isFinite() } ?: range?.max?.takeIf { it.isFinite() }
-    }
+    // Máximo só do SMC (nunca o pico observado): a marquinha da barra tem
+    // que indicar o limite real, não a temperatura atual.
+    val maxV = if (sensor == Sensor.CASE) null else max?.takeIf { it.isFinite() }
     var pencilVisible by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf(false) }
 
@@ -156,7 +152,7 @@ fun SensorCard(
                         append(unitSymbol(unit))
                     }
                 },
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = MaterialTheme.typography.displaySmallEmphasized.tabular(),
             )
             Spacer(Modifier.height(10.dp))
             TempGauge(
@@ -186,6 +182,7 @@ fun SensorCard(
                         else -> content.copy(alpha = .72f)
                     },
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (maxV != null) {
@@ -319,9 +316,11 @@ fun TempGauge(
     maxFraction: Float?,
     modifier: Modifier = Modifier,
 ) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val track = if (dark) Color.White.copy(alpha = .16f) else Color.Black.copy(alpha = .1f)
-    val tick = if (dark) Color.White.copy(alpha = .45f) else Color.Black.copy(alpha = .35f)
+    // Trilha e marcas derivam do conteúdo do card: funcionam no claro, no
+    // escuro, no Material You e no AMOLED sem cor fixa.
+    val base = LocalContentColor.current
+    val track = base.copy(alpha = .14f)
+    val tick = base.copy(alpha = .40f)
     val animated by animateFloatAsState(
         fraction.coerceIn(0f, 1f),
         MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -365,11 +364,11 @@ fun MemoryCard(memory: MemoryInfo?, index: Int, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "${stringResource(R.string.memory_used)} ${mb(memory?.used ?: 0L)}",
+                    "${stringResource(R.string.memory_used)} ${memory?.let { mb(it.used) } ?: "–"}",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "${stringResource(R.string.memory_free)} ${mb(memory?.free ?: 0L)}",
+                    "${stringResource(R.string.memory_free)} ${memory?.let { mb(it.free) } ?: "–"}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

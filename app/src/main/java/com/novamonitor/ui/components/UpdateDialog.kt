@@ -51,7 +51,7 @@ fun UpdateDialog(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "${(update.progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                     )
                     TempGauge(
                         fraction = update.progress,

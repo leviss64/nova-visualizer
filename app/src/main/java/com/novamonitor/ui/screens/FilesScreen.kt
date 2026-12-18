@@ -93,6 +93,7 @@ private sealed interface FileDialog {
 @Composable
 fun FilesScreen(vm: NovaViewModel) {
     val conn by vm.conn.collectAsStateWithLifecycle()
+    val sourceMethod by vm.sourceMethod.collectAsStateWithLifecycle()
     val state by vm.files.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val clipboard by vm.clipboard.collectAsStateWithLifecycle()
@@ -125,6 +126,13 @@ fun FilesScreen(vm: NovaViewModel) {
             busy = conn.busy,
             onPath = { vm.session.list(it) },
         )
+
+        if (sourceMethod == "dashlaunch") {
+            InfoBanner(
+                stringResource(R.string.ftp_unavailable_dashlaunch),
+                Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
 
         conn.error?.takeIf { conn.errorScope == ErrorScope.FILES }?.let { message ->
             InfoBanner(
@@ -176,7 +184,7 @@ fun FilesScreen(vm: NovaViewModel) {
                             onMenu = { selected = entry },
                         )
                     }
-                    if (state.items.isEmpty()) {
+                    if (state.items.isEmpty() && !conn.busy) {
                         item { EmptyFolder() }
                     }
                 }
@@ -436,7 +444,7 @@ private fun FileRow(entry: FtpClient.Entry, onClick: () -> Unit, onMenu: () -> U
                 )
             }
             IconButton(onMenu) {
-                Icon(NovaIcons.MoreVert, contentDescription = null)
+                Icon(NovaIcons.MoreVert, contentDescription = stringResource(R.string.more_options))
             }
         }
     }

@@ -14,7 +14,6 @@ import com.novamonitor.service.MonitorService
 import com.novamonitor.session.ConsoleSession
 import com.novamonitor.ui.onboarding.Onboarding
 import java.io.File
-import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +53,7 @@ class NovaViewModel(app: Application) : AndroidViewModel(app) {
     val autoUpdate = ui.autoUpdate
     val dockLabels = ui.dockLabels
     val motion = ui.motion
+    val sourceMethod = ui.sourceMethod
     val sensorTargets = ui.targets
     val unit = ui.unit
     val lang = ui.lang
@@ -211,6 +211,9 @@ class NovaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setMotion(value: String) = ui.setMotion(value)
 
+    /** Troca a fonte do monitoramento (vale na próxima conexão). */
+    fun setSourceMethod(value: String) = ui.setSourceMethod(value)
+
     /** Alvo de temperatura do componente (só no app, não no console). */
     fun setSensorTarget(sensor: Sensor, value: Double?) = ui.setTarget(sensor, value)
 
@@ -227,7 +230,6 @@ class NovaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setHistoryWindow(value: Long) {
         ui.setHistoryWindow(value)
-        _historyEnd.value = 0L
         loadHistory()
     }
 
@@ -251,15 +253,22 @@ class NovaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Anda [deltaSec] segundos no gráfico (negativo = para o passado). */
+    fun panHistory(deltaSec: Long) {
+        val snapshot = _history.value ?: return
+        val now = snapshot.now
+        val win = historyWindow.value
+        val base = if (_historyEnd.value == 0L) now else _historyEnd.value
+        // Não passa do ponto mais antigo: a janela ainda mostra o primeiro ponto.
+        val oldest = (snapshot.first + win).coerceAtMost(now)
+        val next = (base + deltaSec).coerceIn(oldest, now)
+        _historyEnd.value = if (next >= now - 1) 0L else next
+        loadHistory()
+    }
+
     /** Anda meia janela para trás/adiante no gráfico. */
     fun shiftHistory(direction: Int) {
-        val snapshot = _history.value ?: return
-        val win = historyWindow.value
-        val base = if (_historyEnd.value == 0L) snapshot.now else _historyEnd.value
-        val next = base + direction * win / 2
-        val clamped = max(next, snapshot.first + win)
-        _historyEnd.value = if (clamped >= snapshot.now - 1) 0L else clamped
-        loadHistory()
+        panHistory(direction * (historyWindow.value / 2))
     }
 
     fun goLive() {

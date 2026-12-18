@@ -17,16 +17,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -37,9 +42,14 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.novamonitor.R
+import com.novamonitor.util.findActivity
+import com.novamonitor.util.isIgnoringBatteryOptimizations
+import com.novamonitor.util.requestIgnoreBatteryOptimizations
 import com.novamonitor.ui.components.NovaDock
 import com.novamonitor.ui.components.UpdateDialog
 import com.novamonitor.ui.onboarding.Onboarding
@@ -91,6 +101,15 @@ fun NovaApp(vm: NovaViewModel = viewModel()) {
                 val conn by vm.conn.collectAsStateWithLifecycle()
                 LaunchedEffect(conn.connected) {
                     if (!conn.connected && cockpit) vm.setCockpit(false)
+                }
+                // Pede o uso irrestrito de bateria uma vez por execução quando
+                // conecta: sem ele o Android suspende a coleta em segundo plano.
+                var askedBattery by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(conn.connected) {
+                    if (conn.connected && !askedBattery && !context.isIgnoringBatteryOptimizations()) {
+                        askedBattery = true
+                        context.requestIgnoreBatteryOptimizations()
+                    }
                 }
                 AnimatedContent(
                     targetState = cockpit && conn.connected,
@@ -165,12 +184,36 @@ private fun MainScreen(vm: NovaViewModel) {
 
     LaunchedEffect(pager.currentPage) { navShown = true }
 
-    // Voltar: fecha a aba atual antes de sair do app; nas telas internas
-    // (ex.: pasta do FTP) o BackHandler delas assume.
-    BackHandler(enabled = pager.currentPage != 0) {
-        scope.launch {
-            if (off) pager.scrollToPage(0) else pager.animateScrollToPage(0)
+    // Voltar: fecha a aba atual antes de sair; na raiz pede confirmação.
+    // Nas telas internas (ex.: pasta do FTP) o BackHandler delas assume.
+    val context = LocalContext.current
+    var confirmExit by rememberSaveable { mutableStateOf(false) }
+    BackHandler {
+        if (pager.currentPage != 0) {
+            scope.launch {
+                if (off) pager.scrollToPage(0) else pager.animateScrollToPage(0)
+            }
+        } else {
+            confirmExit = true
         }
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text(stringResource(R.string.exit_title)) },
+            text = { Text(stringResource(R.string.exit_message)) },
+            confirmButton = {
+                Button(onClick = {
+                    confirmExit = false
+                    vm.disconnect()
+                    context.findActivity()?.finish()
+                }) { Text(stringResource(R.string.exit_confirm)) }
+            },
+            dismissButton = {
+                TextButton({ confirmExit = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
     }
 
     // O dock some ao rolar para baixo e volta ao rolar para cima.
@@ -214,6 +257,7 @@ private fun MainScreen(vm: NovaViewModel) {
                 fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             NovaDock(
+                tabs = MainTab.entries.toList(),
                 selected = current,
                 onSelect = {
                     scope.launch {

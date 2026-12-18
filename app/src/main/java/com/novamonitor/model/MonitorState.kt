@@ -47,6 +47,9 @@ sealed interface MonitorError {
     data class Generic(val text: String? = null) : MonitorError
 }
 
+/** De onde vêm os dados de monitoramento. */
+enum class MonitorSource { NOVA, DASHLAUNCH }
+
 /**
  * Estado publicado pelo [com.novamonitor.service.MonitorService] e lido
  * pela UI via StateFlow. Substitui o JSON que a WebView consumia.
@@ -62,4 +65,5 @@ data class MonitorState(
     val memory: MemoryInfo? = null,
     val stats: Map<Sensor, MinMax> = emptyMap(),
     val games: List<GameStat> = emptyList(),
+    val source: MonitorSource = MonitorSource.NOVA,
 )

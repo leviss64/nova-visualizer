@@ -20,8 +20,8 @@ fun Sensor.labelRes(): Int = when (this) {
 
 @StringRes
 fun Sensor.shortLabelRes(): Int = when (this) {
-    Sensor.CPU -> R.string.sensor_cpu
-    Sensor.GPU -> R.string.sensor_gpu
+    Sensor.CPU -> R.string.sensor_cpu_short
+    Sensor.GPU -> R.string.sensor_gpu_short
     Sensor.MEMORY -> R.string.sensor_memory_short
     Sensor.CASE -> R.string.sensor_case_short
 }

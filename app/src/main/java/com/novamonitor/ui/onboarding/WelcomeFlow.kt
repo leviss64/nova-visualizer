@@ -130,20 +130,12 @@ fun WelcomeFlow(version: String, firstBoot: Boolean = false, onDone: () -> Unit)
         ),
         TourPage(
             icon = NovaIcons.Star,
-            title = if (firstBoot) stringResource(R.string.changelog_title_first)
-            else stringResource(R.string.changelog_title, version),
+            title = stringResource(R.string.changelog_title, version),
             body = null,
             bullets = listOf(
-                stringResource(R.string.changelog_native),
-                stringResource(R.string.changelog_expressive),
-                stringResource(R.string.changelog_cockpit),
-                stringResource(R.string.changelog_themes),
-                stringResource(R.string.changelog_languages),
-                stringResource(R.string.changelog_monitor),
-                stringResource(R.string.changelog_targets),
-                stringResource(R.string.changelog_ftp),
-                stringResource(R.string.changelog_updater),
-                stringResource(R.string.changelog_notifications),
+                stringResource(R.string.changelog_21_dashlaunch),
+                stringResource(R.string.changelog_21_ui),
+                stringResource(R.string.changelog_21_fixes),
             ),
             shapeIndex = 1,
         ),
@@ -202,6 +194,17 @@ fun WelcomeFlow(version: String, firstBoot: Boolean = false, onDone: () -> Unit)
                 stringResource(R.string.tour_cockpit_3),
             ),
             shapeIndex = 2,
+        ),
+        TourPage(
+            icon = NovaIcons.Info,
+            title = stringResource(R.string.welcome_project_title),
+            body = stringResource(R.string.welcome_project_body),
+            bullets = listOf(
+                stringResource(R.string.welcome_project_1),
+                stringResource(R.string.welcome_project_2),
+                stringResource(R.string.welcome_project_3),
+            ),
+            shapeIndex = 3,
         ),
         TourPage(
             icon = NovaIcons.CheckCircle,

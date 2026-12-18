@@ -55,6 +55,7 @@ import com.novamonitor.ui.components.TempGauge
 import com.novamonitor.ui.components.accent
 import com.novamonitor.ui.components.labelRes
 import com.novamonitor.ui.components.reference
+import com.novamonitor.ui.components.tabular
 import com.novamonitor.ui.theme.tonal
 import com.novamonitor.util.toDisplay
 import com.novamonitor.util.toDisplayText
@@ -91,7 +92,7 @@ fun CockpitScreen(vm: NovaViewModel) {
     LaunchedEffect(Unit) {
         while (true) {
             vm.loadHistory()
-            delay(5000)
+            delay(1000)
         }
     }
 
@@ -124,7 +125,7 @@ fun CockpitScreen(vm: NovaViewModel) {
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text(time, style = MaterialTheme.typography.displaySmallEmphasized)
+            Text(time, style = MaterialTheme.typography.displaySmallEmphasized.tabular())
             Spacer(Modifier.width(12.dp))
             StatusPill(state.online, state.starting)
             Spacer(Modifier.width(6.dp))
@@ -153,17 +154,20 @@ fun CockpitScreen(vm: NovaViewModel) {
                 CockpitChart(
                     history = history,
                     window = window,
+                    end = end,
                     unit = unit,
                     live = end == 0L,
                     onWindow = vm::setHistoryWindow,
+                    onPan = vm::panHistory,
                     modifier = Modifier.weight(1f),
                 )
             }
             Column(Modifier.weight(.7f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CockpitGame(state.game)
-                CockpitMemory(state.memory)
+                // Sem leitura de RAM (modo DashLaunch) o bloco não tem o que mostrar.
+                state.memory?.let { CockpitMemory(it) }
                 CockpitGames(state.games, unit, Modifier.weight(1f))
-                CockpitConnection(conn)
+                CockpitConnection(conn, online = state.online)
             }
         }
     }
@@ -202,7 +206,7 @@ private fun CockpitSensor(
             Spacer(Modifier.height(4.dp))
             Text(
                 "${valueV?.toDisplay(unit) ?: "–"}${unitSymbol(unit)}",
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = MaterialTheme.typography.headlineMediumEmphasized.tabular(),
                 maxLines = 1,
             )
             Spacer(Modifier.height(6.dp))
@@ -227,9 +231,11 @@ private fun CockpitSensor(
 private fun CockpitChart(
     history: HistorySnapshot?,
     window: Long,
+    end: Long,
     unit: String,
     live: Boolean,
     onWindow: (Long) -> Unit,
+    onPan: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -268,6 +274,8 @@ private fun CockpitChart(
                 live = live,
                 modifier = Modifier.fillMaxWidth(),
                 chartHeight = 140.dp,
+                end = end,
+                onPanSeconds = onPan,
             )
         }
     }
@@ -300,7 +308,7 @@ private fun CockpitGame(game: String) {
 }
 
 @Composable
-private fun CockpitMemory(memory: MemoryInfo?) {
+private fun CockpitMemory(memory: MemoryInfo) {
     val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -313,17 +321,17 @@ private fun CockpitMemory(memory: MemoryInfo?) {
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "${stringResource(R.string.memory_used)} ${(memory?.used ?: 0L) / 1048576} MB",
-                    style = MaterialTheme.typography.labelSmall,
+                    "${stringResource(R.string.memory_used)} ${memory.used / 1048576} MB",
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                 )
                 Text(
-                    "${stringResource(R.string.memory_free)} ${(memory?.free ?: 0L) / 1048576} MB",
-                    style = MaterialTheme.typography.labelSmall,
+                    "${stringResource(R.string.memory_free)} ${memory.free / 1048576} MB",
+                    style = MaterialTheme.typography.labelSmall.tabular(),
                 )
             }
             Spacer(Modifier.height(6.dp))
             TempGauge(
-                fraction = if (memory != null && memory.total > 0) memory.used.toFloat() / memory.total else 0f,
+                fraction = if (memory.total > 0) memory.used.toFloat() / memory.total else 0f,
                 color = cs.primary,
                 targetFraction = null,
                 maxFraction = null,
@@ -379,9 +387,9 @@ private fun CockpitGames(games: List<GameStat>, unit: String, modifier: Modifier
 }
 
 @Composable
-private fun CockpitConnection(conn: ConsoleConn) {
+private fun CockpitConnection(conn: ConsoleConn, online: Boolean) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -389,17 +397,23 @@ private fun CockpitConnection(conn: ConsoleConn) {
             Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // O indicador segue a conexão de monitoramento (vale no Aurora e no
+            // DashLaunch), não o FTP - no DashLaunch não há FTP e ele aparecia
+            // como "desconectado" mesmo online.
             Icon(
-                if (conn.ftpConnected) NovaIcons.Wifi else NovaIcons.WifiOff,
+                if (online) NovaIcons.Wifi else NovaIcons.WifiOff,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (conn.ftpConnected) MaterialTheme.colorScheme.primary
+                tint = if (online) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.error,
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (conn.ftpPaused) stringResource(R.string.ftp_paused_title)
-                else conn.ip.ifEmpty { stringResource(R.string.status_offline) },
+                when {
+                    conn.ftpPaused -> stringResource(R.string.ftp_paused_title)
+                    online -> conn.ip.ifEmpty { stringResource(R.string.status_online) }
+                    else -> stringResource(R.string.status_offline)
+                },
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

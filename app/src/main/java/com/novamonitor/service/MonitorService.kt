@@ -18,10 +18,12 @@ import com.novamonitor.data.NovaClient
 import com.novamonitor.data.NovaException
 import com.novamonitor.data.Point
 import com.novamonitor.data.SecurePrefs
+import com.novamonitor.data.TempbcastSource
 import com.novamonitor.model.GameStat
 import com.novamonitor.model.MemoryInfo
 import com.novamonitor.model.MinMax
 import com.novamonitor.model.MonitorError
+import com.novamonitor.model.MonitorSource
 import com.novamonitor.model.MonitorState
 import com.novamonitor.model.Sensor
 import com.novamonitor.model.SensorValues
@@ -50,8 +52,8 @@ import org.json.JSONObject
  *  3. publica o estado tipado em [state], lido pela UI via StateFlow;
  *  4. atualiza a notificação de status só quando algo relevante mudou.
  *
- * Intervalo adaptativo: 3 s enquanto joga ou está quente, 10 s no dashboard
- * com o console frio.
+ * Intervalo: 1 s por ciclo (um ponto por segundo no histórico); memória e
+ * título a cada 5 ciclos, SMC a cada 60.
  */
 class MonitorService : Service() {
 
@@ -90,9 +92,10 @@ class MonitorService : Service() {
         // quando os canais padrão são criados.
         private val CH_OLD = listOf("nova_status_live", "nova_status", "nova_alert")
 
-        private const val POLL_HOT_MS = 3000L
-        private const val POLL_IDLE_MS = 10000L
-        private const val HOT_THRESHOLD_C = 65.0
+        // Ciclo de coleta: 1 s, para o histórico (CSV) ganhar um ponto por
+        // segundo. Memória e título são buscados a cada 5 ciclos e o SMC a
+        // cada 60, então a carga no servidor do NOVA fica em ~1 req/s.
+        private const val POLL_MS = 1000L
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -102,12 +105,23 @@ class MonitorService : Service() {
     private var cachedStats: Map<Sensor, MinMax>? = null
     private var cachedGames: List<GameStat>? = null
     private var currentGame = ""
+    /** Última leitura de RAM: só é atualizada quando a consulta roda. */
+    private var lastMem: MemoryInfo? = null
     private var lastAlertTime = 0L
+
+    /** Mantém o rádio Wi-Fi ativo com a tela apagada (ver [acquireWifiLock]). */
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
+
+    /** Mantém a CPU acordada para ler os pacotes (ver [acquireWakeLock]). */
+    private var wakeLock: android.os.PowerManager.WakeLock? = null
 
     // Último conteúdo notificado: a notificação só é reenviada quando muda.
     private var lastNotifiedLine1: String? = null
     private var lastNotifiedLine2: String? = null
     private var lastNotifiedOnline: Boolean? = null
+
+    // Instante do último reenvio da notificação (ver notifyStatus).
+    private var lastStatusPost = 0L
 
     /** Context com o idioma escolhido no app, para textos da notificação. */
     private fun loc(): Context = LocaleHelper.localized(this)
@@ -141,15 +155,68 @@ class MonitorService : Service() {
 
         if (!running) {
             running = true
-            executor.execute { pollLoop() }
+            acquireWifiLock()
+            acquireWakeLock()
+            val method = getSharedPreferences("nova_ui", Context.MODE_PRIVATE)
+                .getString("source_method", "nova") ?: "nova"
+            executor.execute {
+                if (method == "dashlaunch") tempbcastLoop() else pollLoop()
+            }
         }
         return START_STICKY
+    }
+
+    /**
+     * Mantém o Wi-Fi ativo enquanto o monitoramento roda: com a tela apagada
+     * o aparelho entra em economia de energia e os pacotes (tempbcast ou HTTP
+     * do NOVA) param de chegar. O WifiLock não acorda a CPU, só impede o rádio
+     * de dormir - o consumo é modesto perto de um WakeLock parcial.
+     */
+    private fun acquireWifiLock() {
+        if (wifiLock?.isHeld == true) return
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            ?: return
+        wifiLock = runCatching {
+            wifi.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "nova-monitor").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Mantém a CPU acordada enquanto monitora. Mesmo com o Wi-Fi ativo, com a
+     * tela apagada o aparelho suspende a CPU e os pacotes UDP se perdem antes
+     * de o app lê-los. É um WakeLock PARCIAL (a tela continua apagando), com
+     * custo de bateria - é o preço de monitorar em segundo plano de verdade.
+     */
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return
+        wakeLock = runCatching {
+            pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "nova-monitor").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        }.getOrNull()
     }
 
     override fun onDestroy() {
         running = false
         executor.shutdownNow()
         fetchPool.shutdownNow()
+        runCatching { wifiLock?.release() }
+        wifiLock = null
+        runCatching { wakeLock?.release() }
+        wakeLock = null
+        // A notificação de status também é reenviada por notify() com o
+        // MESMO id do startForeground; nesse caso o Android não a remove
+        // sozinho ao parar o serviço (ela ficava presa depois de "Sair").
+        stopForeground(android.app.Service.STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).apply {
+            cancel(1)
+            cancel(2)
+        }
         super.onDestroy()
     }
 
@@ -208,17 +275,27 @@ class MonitorService : Service() {
 
     /** Reenvia a notificação só quando há mudança relevante. */
     private fun notifyStatus(line1: String, line2: String, online: Boolean) {
+        // O loop pode terminar um ciclo depois do onDestroy (ex.: timeout de
+        // 5 s do UDP); sem esta guarda a notificação voltava uma última vez.
+        if (!running) return
         if (line1 == lastNotifiedLine1 && line2 == lastNotifiedLine2 && online == lastNotifiedOnline) {
             return
         }
+        // Temperaturas mudam a cada segundo; reenviar a notificação nesse
+        // ritmo só gasta bateria. Mudança de conexão passa na hora, o resto
+        // no máximo a cada 10 s (o próximo ciclo posta o valor mais novo).
+        val now = System.currentTimeMillis()
+        if (online == lastNotifiedOnline && now - lastStatusPost < 10_000L) return
         lastNotifiedLine1 = line1
         lastNotifiedLine2 = line2
         lastNotifiedOnline = online
+        lastStatusPost = now
         val nm = getSystemService(NotificationManager::class.java)
         nm.notify(1, buildStatusNotification(line1, line2))
     }
 
     private fun sendCriticalAlert(title: String, msg: String) {
+        if (!running) return
         val now = System.currentTimeMillis()
         if (now - lastAlertTime < 120_000) return
         lastAlertTime = now
@@ -234,6 +311,25 @@ class MonitorService : Service() {
     }
 
     private fun toC(f: Double) = (f - 32.0) / 1.8
+
+    /** Guarda o máximo do SMC lido pelo NOVA para reusar no modo DashLaunch. */
+    private fun saveSmcMax(mx: SensorValues) {
+        getSharedPreferences("nova_ui", Context.MODE_PRIVATE).edit()
+            .putString(
+                "smc_max",
+                "${mx.cpu},${mx.gpu},${mx.memory},${mx.case}",
+            )
+            .apply()
+    }
+
+    private fun loadSmcMax(): SensorValues? {
+        val raw = getSharedPreferences("nova_ui", Context.MODE_PRIVATE)
+            .getString("smc_max", null) ?: return null
+        val parts = raw.split(',')
+        if (parts.size != 4) return null
+        fun v(i: Int) = parts[i].toDoubleOrNull() ?: Double.NaN
+        return SensorValues(v(0), v(1), v(2), v(3))
+    }
 
     private fun recomputeStats() {
         val snap = history?.computeStats() ?: return
@@ -260,13 +356,137 @@ class MonitorService : Service() {
         return SensorValues(v("cpu"), v("gpu"), v("memory"), v("case"))
     }
 
+    /**
+     * Loop do modo DashLaunch: escuta o broadcast UDP do tempbcast e alimenta
+     * o mesmo estado/histórico/notificações do modo NOVA. Sem FTP, sem memória
+     * livre e sem máximo do SMC (a fonte não fornece).
+     */
+    private fun tempbcastLoop() {
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+        val multicast = wifi?.createMulticastLock("nova-tempbcast")?.apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+        var socket: java.net.DatagramSocket? = null
+        var lastT: Long? = null
+        var packets = 0
+        var misses = 0
+        // Reaproveita o máximo oficial do SMC lido quando havia Aurora/NOVA.
+        val smcMax = loadSmcMax()
+        fun openSocket(): Boolean = try {
+            socket = java.net.DatagramSocket(null).apply {
+                reuseAddress = true
+                bind(java.net.InetSocketAddress(TempbcastSource.PORT))
+                soTimeout = 5000
+            }
+            misses = 0
+            true
+        } catch (_: Exception) {
+            socket = null
+            false
+        }
+        try {
+            openSocket()
+            val buf = ByteArray(1024)
+            while (running) {
+                if (socket == null && !openSocket()) {
+                    Thread.sleep(1000)
+                    continue
+                }
+                val packet = java.net.DatagramPacket(buf, buf.size)
+                try {
+                    socket?.receive(packet) ?: continue
+                } catch (_: java.net.SocketTimeoutException) {
+                    misses++
+                    _state.value = MonitorState(
+                        online = false,
+                        starting = false,
+                        error = MonitorError.NoConnection,
+                        source = MonitorSource.DASHLAUNCH,
+                    )
+                    notifyStatus(str(R.string.notif_no_connection), "", false)
+                    // ~30 s sem pacote: o Wi-Fi pode ter caído ou trocado e
+                    // o socket antigo fica mudo; reabre a porta.
+                    if (misses >= 6) {
+                        runCatching { socket?.close() }
+                        socket = null
+                    }
+                    continue
+                } catch (_: Exception) {
+                    // Erro de socket: registra, descarta e reabre em seguida.
+                    _state.value = MonitorState(
+                        online = false,
+                        starting = false,
+                        error = MonitorError.NoConnection,
+                        source = MonitorSource.DASHLAUNCH,
+                    )
+                    notifyStatus(str(R.string.notif_no_connection), "", false)
+                    runCatching { socket?.close() }
+                    socket = null
+                    Thread.sleep(1000)
+                    continue
+                }
+                misses = 0
+                val p = TempbcastSource.parse(packet.data.copyOf(packet.length)) ?: continue
+                val nowSec = System.currentTimeMillis() / 1000L
+                val game = TempbcastSource.gameName(p)
+                val interval = lastT?.let { (nowSec - it).coerceIn(1L, 60L) } ?: 1L
+                lastT = nowSec
+                history?.add(
+                    Point(nowSec, p.cpu, p.gpu, p.edram, p.board, game, intervalSec = interval.toDouble())
+                )
+                if (resetRequested) {
+                    resetRequested = false
+                    cachedStats = null
+                    cachedGames = null
+                    recomputeStats()
+                } else if (packets % 30 == 0) {
+                    recomputeStats()
+                }
+                packets++
+                _state.value = MonitorState(
+                    online = true,
+                    starting = false,
+                    updatedSec = nowSec,
+                    game = game,
+                    temps = SensorValues(p.cpu, p.gpu, p.edram, p.board),
+                    max = smcMax,
+                    stats = cachedStats ?: emptyMap(),
+                    games = cachedGames ?: emptyList(),
+                    source = MonitorSource.DASHLAUNCH,
+                )
+                notifyStatus(
+                    str(
+                        R.string.notif_temps,
+                        p.cpu.roundToInt(),
+                        p.gpu.roundToInt(),
+                        p.edram.roundToInt(),
+                        p.board.roundToInt(),
+                    ),
+                    game,
+                    true,
+                )
+            }
+        } catch (_: Exception) {
+            _state.value = MonitorState(
+                online = false,
+                starting = false,
+                error = MonitorError.NoConnection,
+                source = MonitorSource.DASHLAUNCH,
+            )
+        } finally {
+            runCatching { socket?.close() }
+            runCatching { multicast?.release() }
+        }
+    }
+
     private fun pollLoop() {
         val prefs = SecurePrefs.get(this)
         var n = 0
         var fails = 0
-        var intervalMs = POLL_HOT_MS
 
         while (running) {
+            val cycleStart = System.currentTimeMillis()
             var base = prefs.getString("base_url", "") ?: ""
             val isAuto = prefs.getBoolean("auto", false)
             val user = prefs.getString("user", "") ?: ""
@@ -274,7 +494,7 @@ class MonitorService : Service() {
             val tokenRef = AtomicReference(prefs.getString("token", "") ?: "")
 
             if (user.isEmpty()) {
-                Thread.sleep(POLL_HOT_MS)
+                Thread.sleep(POLL_MS)
                 continue
             }
 
@@ -301,17 +521,21 @@ class MonitorService : Service() {
                 val tempFuture = fetchPool.submit(Callable {
                     NovaClient.getJsonAuth(base, "/temperature", user, pass, tokenRef.get(), onNewToken)
                 })
-                val memFuture = fetchPool.submit(Callable {
-                    NovaClient.getJsonAuth(base, "/memory", user, pass, tokenRef.get(), onNewToken)
-                })
-                val titleFuture = if (n % 3 == 0) {
+                val memFuture = if (n % 5 == 0) {
+                    fetchPool.submit(Callable {
+                        NovaClient.getJsonAuth(base, "/memory", user, pass, tokenRef.get(), onNewToken)
+                    })
+                } else {
+                    null
+                }
+                val titleFuture = if (n % 5 == 0) {
                     fetchPool.submit(Callable {
                         NovaClient.getJsonAuth(base, "/title", user, pass, tokenRef.get(), onNewToken)
                     })
                 } else {
                     null
                 }
-                val smcFuture = if (maxObj == null || n % 20 == 0) {
+                val smcFuture = if (maxObj == null || n % 60 == 0) {
                     fetchPool.submit(Callable {
                         NovaClient.getJsonAuth(base, "/smc", user, pass, tokenRef.get(), onNewToken)
                     })
@@ -333,13 +557,14 @@ class MonitorService : Service() {
                 val memT = norm(tj.optDouble("memory"))
                 val caseT = norm(tj.optDouble("case"))
 
-                var memObj: MemoryInfo? = null
-                val memResult = getOrNull(memFuture)
-                if (memResult?.first == 200) {
-                    val o = JSONObject(memResult.second)
-                    val total = o.optLong("total")
-                    if (total > 0) {
-                        memObj = MemoryInfo(used = o.optLong("used"), free = o.optLong("free"), total = total)
+                memFuture?.let { f ->
+                    val memResult = getOrNull(f)
+                    if (memResult?.first == 200) {
+                        val o = JSONObject(memResult.second)
+                        val total = o.optLong("total")
+                        if (total > 0) {
+                            lastMem = MemoryInfo(used = o.optLong("used"), free = o.optLong("free"), total = total)
+                        }
                     }
                 }
 
@@ -367,13 +592,14 @@ class MonitorService : Service() {
                         val smcTemp = JSONObject(sBody).getJSONObject("temperature")
                         val sC = smcTemp.optBoolean("celsius", true)
                         maxObj = smcValues(smcTemp.getJSONObject("max"), sC)
+                        maxObj?.let { saveSmcMax(it) }
                     }
                 }
 
                 val nowSec = System.currentTimeMillis() / 1000L
                 val point = Point(
                     nowSec, cpu, gpu, memT, caseT, currentGame,
-                    intervalSec = intervalMs / 1000.0
+                    intervalSec = POLL_MS / 1000.0
                 )
                 history?.add(point)
                 if (resetRequested) {
@@ -381,7 +607,7 @@ class MonitorService : Service() {
                     cachedStats = null
                     cachedGames = null
                     recomputeStats()
-                } else if (n % 10 == 0) {
+                } else if (n % 30 == 0) {
                     recomputeStats()
                 }
 
@@ -392,7 +618,7 @@ class MonitorService : Service() {
                     game = currentGame,
                     temps = SensorValues(cpu, gpu, memT, caseT),
                     max = maxObj,
-                    memory = memObj,
+                    memory = lastMem,
                     stats = cachedStats ?: emptyMap(),
                     games = cachedGames ?: emptyList(),
                 )
@@ -421,13 +647,6 @@ class MonitorService : Service() {
                     }
                 }
 
-                val playing = currentGame.isNotEmpty() && currentGame != "Dashboard"
-                intervalMs = if (playing || cpu >= HOT_THRESHOLD_C || gpu >= HOT_THRESHOLD_C) {
-                    POLL_HOT_MS
-                } else {
-                    POLL_IDLE_MS
-                }
-
                 n++
             } catch (e: Exception) {
                 fails++
@@ -445,8 +664,10 @@ class MonitorService : Service() {
                 }
             }
 
+            // Um ciclo por segundo: desconta o tempo gasto nas requisições.
+            val elapsed = System.currentTimeMillis() - cycleStart
             try {
-                Thread.sleep(intervalMs)
+                Thread.sleep((POLL_MS - elapsed).coerceAtLeast(0L))
             } catch (_: InterruptedException) {
                 break
             }

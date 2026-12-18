@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -64,8 +65,13 @@ import com.novamonitor.model.MonitorError
 import com.novamonitor.ui.theme.LocalMotionLevel
 import kotlinx.coroutines.delay
 
-/** Escala de "squash" ao tocar, com a mola espacial rápida do Material Expressive. */
-@Composable
+/**
+ * Números de largura fixa (tabular): temperaturas ao vivo não "tremem" de
+ * largura a cada atualização de segundo.
+ */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/** Escala de "squash" ao tocar, com a mola espacial rápida do Material Expressive. */@Composable
 fun Modifier.springClickable(
     shape: Shape = RoundedCornerShape(24.dp),
     enabled: Boolean = true,
@@ -135,7 +141,8 @@ fun NovaOrbitMark(
 
 /** Pílula de estado da conexão (conectando / online / offline). */
 @Composable
-fun StatusPill(online: Boolean, starting: Boolean, modifier: Modifier = Modifier) {    val cs = MaterialTheme.colorScheme
+fun StatusPill(online: Boolean, starting: Boolean, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
     val container by animateColorAsState(
         when {
             starting -> cs.surfaceContainerHighest
@@ -278,6 +285,7 @@ fun <T> PillSelector(
                     .clip(CircleShape)
                     .background(bg)
                     .clickable { onSelect(value) }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -319,7 +327,7 @@ fun InfoBanner(
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
-            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             action?.invoke()
         }
     }

@@ -18,8 +18,10 @@
     <string name="sensor_gpu">GPU</string>
     <string name="sensor_memory">Memory</string>
     <string name="sensor_case">Chassis</string>
-    <string name="sensor_memory_short">Mem</string>
-    <string name="sensor_case_short">Chassis</string>
+    <string name="sensor_cpu_short">CPU</string>
+    <string name="sensor_gpu_short">GPU</string>
+    <string name="sensor_memory_short">MEM</string>
+    <string name="sensor_case_short">CHA</string>
 
     <string name="unit_celsius">°C</string>
     <string name="unit_fahrenheit">°F</string>
@@ -177,18 +179,56 @@
     <string name="settings_not_connected">Not connected</string>
     <string name="settings_save_logs">Save log</string>
     <string name="settings_monitoring_note">The temperature notification runs while the app is connected to the console.</string>
+    <string name="settings_battery">Unrestricted battery use</string>
+    <string name="settings_battery_desc">Stops Android from suspending the collection in the background (Doze).</string>
+    <string name="settings_battery_allow">Allow</string>
+    <string name="settings_battery_granted">Allowed</string>
+    <string name="settings_background_note">The app never connects on its own: the service only runs after you open and connect. To stop it, use "Exit" on the main screen. If it still stops with the screen off, keep the screen on (Cockpit mode): some devices cut Wi-Fi when it turns off.</string>
     <string name="settings_github">Project on GitHub</string>
     <string name="about_license">GPL-3.0 license</string>
     <string name="settings_save_folder">Save folder</string>
     <string name="settings_save_folder_default">Download (default)</string>
     <string name="settings_clear_logs">Clear log</string>
     <string name="settings_monitoring">Monitoring</string>
+    <string name="source_label">Monitoring source</string>
+    <string name="source_nova">Aurora (NOVA)</string>
+    <string name="source_dashlaunch">DashLaunch</string>
+    <string name="source_hint">Applies on the next connection. DashLaunch mode has no FTP, RAM or files.</string>
+    <string name="source_badge_aurora">via Aurora</string>
+    <string name="source_badge_dashlaunch">via DashLaunch</string>
+    <string name="ftp_unavailable_dashlaunch">FTP and backups are not available while connected through DashLaunch. Use Aurora for files and backups.</string>
+    <string name="source_change_title">Change the source?</string>
+    <string name="source_change_body">To apply the new monitoring source, the current connection will be restarted.</string>
+    <string name="source_change_restart">Restart now</string>
+    <string name="source_change_later">Restart later</string>
+    <string name="dashlaunch_notice_title">DashLaunch mode</string>
+    <string name="dashlaunch_notice_body">No FTP (Files and Backup unavailable). No free RAM. Official maximums only appear if you have connected through Aurora before. Needs tempbcast = true in launch.ini and the same Wi-Fi network.</string>
+    <string name="dashlaunch_notice_accept">Got it, connect</string>
+    <string name="dashlaunch_howto">Full setup guide: Settings › About › Project on GitHub.</string>
+    <string name="help_open">How to connect?</string>
+    <string name="help_repo_hint">Tutorial and documentation</string>
+    <string name="help_title">How to connect</string>
+    <string name="help_aurora_title">Aurora (NOVA)</string>
+    <string name="help_aurora_body">Console on and unlocked, on the same Wi-Fi as the phone. Leave the IP as auto or type it, then enter your NOVA user and password.</string>
+    <string name="help_dashlaunch_title">DashLaunch (tempbcast)</string>
+    <string name="help_dashlaunch_body">In launch.ini (USB/HDD root), inside [Settings], set the lines below, save, restart the console, pick DashLaunch and leave the IP as auto.</string>
+    <string name="help_trouble_title">Can\'t connect?</string>
+    <string name="help_trouble_body">Check the Wi-Fi, that the console is on the same network and that no game is running (Aurora pauses FTP). If auto fails, try the console IP.</string>
     <string name="settings_notifications">Temperatures notification</string>
     <string name="about_tagline">Monitor and FTP manager for your Xbox 360</string>
     <string name="about_built_with">Kotlin · Jetpack Compose · Material 3 Expressive</string>
     <string name="about_made_by">Made with 💚 for the Xbox 360 community</string>
     <string name="welcome_body">Monitor and manage your Xbox 360 from your pocket.</string>
     <string name="changelog_title">What\'s new in %1$s</string>
+    <string name="changelog_21_dashlaunch">New DashLaunch (tempbcast) source: monitor without Aurora</string>
+    <string name="changelog_21_cockpit">Cockpit mode: a landscape panel that keeps the screen on</string>
+    <string name="changelog_21_ui">Monitoring source selector, clearer updates and a tutorial link on the login</string>
+    <string name="changelog_21_fixes">Cleaner history chart, FTP pause fixes and many UI refinements</string>
+    <string name="welcome_project_title">Independent project</string>
+    <string name="welcome_project_body">Fully open source (GPL-3.0), non-profit and made for the Xbox 360 community.</string>
+    <string name="welcome_project_1">No affiliation with NOVA or Aurora.</string>
+    <string name="welcome_project_2">Not affiliated with Microsoft.</string>
+    <string name="welcome_project_3">Xbox 360, Aurora and NOVA belong to their respective owners.</string>
     <string name="changelog_native">Native Kotlin + Compose interface, replacing the embedded HTML page of 1.x</string>
     <string name="changelog_expressive">Expressive Material 3 design with spring motion, morphing shapes and a floating dock</string>
     <string name="changelog_languages">Portuguese, English and Spanish (the HTML version had only PT and EN)</string>
@@ -225,6 +265,17 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_logout">Disconnect and log out</string>
     <string name="settings_logout_desc">Stops monitoring and erases the saved credentials.</string>
+    <string name="exit_title">Exit the app?</string>
+    <string name="exit_message">Stop the service and exit?</string>
+    <string name="exit_confirm">Exit</string>
+
+    <!-- Acessibilidade e estados -->
+    <string name="history_previous">Previous</string>
+    <string name="history_next">Next</string>
+    <string name="more_options">More options</string>
+    <string name="password_show">Show password</string>
+    <string name="password_hide">Hide password</string>
+    <string name="logs_empty">No entries</string>
 
     <!-- Erros -->
     <string name="error_generic">Connection error</string>
@@ -233,6 +284,8 @@
     <string name="error_no_response">No response from the console</string>
     <string name="error_bad_credentials">Wrong user or password</string>
     <string name="error_http">The console answered HTTP %1$d</string>
+    <string name="error_no_network">No Wi-Fi connection. Turn on Wi-Fi and try again.</string>
+    <string name="error_tempbcast_not_found">No DashLaunch packet received. Check tempbcast = true in launch.ini and that the console is on the same network.</string>
     <string name="error_not_connected">Not connected. Connect first.</string>
     <string name="error_folder_access">Save folder is no longer accessible. Choose it again.</string>
     <string name="error_no_profiles">No profile found under Content/ on the console devices.</string>

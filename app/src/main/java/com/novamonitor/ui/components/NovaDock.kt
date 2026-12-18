@@ -38,6 +38,7 @@ import com.novamonitor.ui.MainTab
  */
 @Composable
 fun NovaDock(
+    tabs: List<MainTab>,
     selected: MainTab,
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
@@ -54,7 +55,7 @@ fun NovaDock(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MainTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val on = tab == selected
                 val effectSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
                 val sizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
@@ -85,7 +86,7 @@ fun NovaDock(
                     Modifier
                         .springClickable(CircleShape) { onSelect(tab) }
                         .background(bg, CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(

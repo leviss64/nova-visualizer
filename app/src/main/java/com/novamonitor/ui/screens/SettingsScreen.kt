@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.novamonitor.R
 import com.novamonitor.ui.NovaViewModel
@@ -69,6 +73,8 @@ import com.novamonitor.ui.components.PillSelector
 import com.novamonitor.ui.components.SectionTitle
 import com.novamonitor.ui.components.TempGauge
 import com.novamonitor.util.findActivity
+import com.novamonitor.util.isIgnoringBatteryOptimizations
+import com.novamonitor.util.requestIgnoreBatteryOptimizations
 
 /** Ajustes: aparência, conexão, monitoramento, registro e sobre. */
 @Composable
@@ -83,6 +89,7 @@ fun SettingsScreen(vm: NovaViewModel) {
     val amoled by vm.amoled.collectAsStateWithLifecycle()
     val notifications by vm.notifications.collectAsStateWithLifecycle()
     val motion by vm.motion.collectAsStateWithLifecycle()
+    val sourceMethod by vm.sourceMethod.collectAsStateWithLifecycle()
     val unit by vm.unit.collectAsStateWithLifecycle()
     val lang by vm.lang.collectAsStateWithLifecycle()
     val dockLabels by vm.dockLabels.collectAsStateWithLifecycle()
@@ -93,6 +100,7 @@ fun SettingsScreen(vm: NovaViewModel) {
     val autoUpdate by vm.autoUpdate.collectAsStateWithLifecycle()
 
     var aboutOpen by remember { mutableStateOf(false) }
+    var pendingSource by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -235,6 +243,29 @@ fun SettingsScreen(vm: NovaViewModel) {
                     checked = notifications,
                     onChange = vm::setNotifications,
                 )
+                Spacer(Modifier.height(10.dp))
+                BatteryRow()
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.settings_background_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                SettingLabel(R.string.source_label)
+                PillSelector(
+                    options = listOf(
+                        "nova" to stringResource(R.string.source_nova),
+                        "dashlaunch" to stringResource(R.string.source_dashlaunch),
+                    ),
+                    selected = sourceMethod,
+                    onSelect = { if (it != sourceMethod) pendingSource = it },
+                )
+                Text(
+                    stringResource(R.string.source_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
@@ -324,6 +355,28 @@ fun SettingsScreen(vm: NovaViewModel) {
                 },
             )
         }
+    }
+
+    pendingSource?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pendingSource = null },
+            icon = { Icon(NovaIcons.Wifi, contentDescription = null) },
+            title = { Text(stringResource(R.string.source_change_title)) },
+            text = { Text(stringResource(R.string.source_change_body)) },
+            confirmButton = {
+                Button({
+                    vm.setSourceMethod(target)
+                    pendingSource = null
+                    vm.session.disconnect()
+                }) { Text(stringResource(R.string.source_change_restart)) }
+            },
+            dismissButton = {
+                TextButton({
+                    vm.setSourceMethod(target)
+                    pendingSource = null
+                }) { Text(stringResource(R.string.source_change_later)) }
+            },
+        )
     }
 }
 
@@ -480,6 +533,58 @@ private fun SettingRow(
     }
 }
 
+/**
+ * Uso irrestrito de bateria: sem isso o Android suspende a coleta em segundo
+ * plano (Doze) e o gráfico para de ganhar pontos com a tela apagada.
+ */
+@Composable
+private fun BatteryRow() {
+    val context = LocalContext.current
+    var exempt by remember { mutableStateOf(context.isIgnoringBatteryOptimizations()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        exempt = context.isIgnoringBatteryOptimizations()
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                NovaIcons.MonitorHeart,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_battery), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_battery_desc),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        if (exempt) {
+            Text(
+                stringResource(R.string.settings_battery_granted),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            TextButton(onClick = { context.requestIgnoreBatteryOptimizations() }) {
+                Text(stringResource(R.string.settings_battery_allow))
+            }
+        }
+    }
+}
+
 @Composable
 private fun SwitchRow(
     icon: ImageVector,
@@ -630,15 +735,18 @@ private fun LogsCard(logs: List<String>, onClear: () -> Unit, onSave: () -> Unit
                     }
                 },
             )
-            if (logs.isEmpty()) {
-                Text("–", style = MaterialTheme.typography.bodySmall)
-            } else {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Black,
+                contentColor = Color(0xFFB8E6B8),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(
-                    logs.takeLast(12).joinToString("\n"),
+                    if (logs.isEmpty()) stringResource(R.string.logs_empty) else logs.takeLast(12).joinToString("\n"),
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 24,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(12.dp),
                 )
             }
         }

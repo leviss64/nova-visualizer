@@ -141,6 +141,7 @@ object NovaClient {
 
     fun authenticate(baseUrl: String, user: String, pass: String): String {
         var conn: HttpURLConnection? = null
+        var ok = false
         try {
             conn = (URL("$baseUrl/authenticate").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -153,24 +154,28 @@ object NovaClient {
             conn.outputStream.use { it.write(body.toByteArray()) }
 
             val code = conn.responseCode
-            if (code == 401 || code == 403) {
-                throw NovaException(MonitorError.BadCredentials)
-            }
             if (code != 200) {
+                // Consome o corpo de erro para liberar a conexão.
+                runCatching { conn.errorStream?.bufferedReader()?.use { it.readText() } }
+                if (code == 401 || code == 403) {
+                    throw NovaException(MonitorError.BadCredentials)
+                }
                 throw NovaException(MonitorError.Http(code))
             }
-            val res = conn.inputStream.bufferedReader().readText()
+            val res = conn.inputStream.bufferedReader().use { it.readText() }
             val token = JSONObject(res).optString("token", "")
             if (token.isEmpty()) throw NovaException(MonitorError.InvalidToken)
+            ok = true
             return token
         } finally {
-            conn?.disconnect()
+            if (!ok) conn?.disconnect()
         }
     }
 
     /** GET autenticado simples. Devolve (código HTTP, corpo) — corpo vazio se != 200. */
     fun getJson(baseUrl: String, path: String, token: String): Pair<Int, String> {
         var conn: HttpURLConnection? = null
+        var ok = false
         try {
             conn = (URL("$baseUrl$path").openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -179,10 +184,16 @@ object NovaClient {
                 setRequestProperty("Authorization", "Bearer $token")
             }
             val code = conn.responseCode
-            val text = if (code == 200) conn.inputStream.bufferedReader().readText() else ""
-            return Pair(code, text)
+            // Lê também o corpo de erro: sem isso a conexão não volta para o
+            // pool keep-alive do servidor do NOVA.
+            val stream = if (code == 200) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            ok = true
+            return Pair(code, if (code == 200) text else "")
         } finally {
-            conn?.disconnect()
+            // disconnect() só quando falhou: no sucesso ele derrubaria a
+            // conexão persistente reaproveitada entre as consultas de 1 s.
+            if (!ok) conn?.disconnect()
         }
     }
 

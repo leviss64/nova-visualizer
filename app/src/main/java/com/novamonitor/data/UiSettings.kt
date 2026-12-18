@@ -21,6 +21,8 @@ class UiSettings(context: Context) {
     val autoUpdate = MutableStateFlow(prefs.getBoolean("auto_update", true))
     val dockLabels = MutableStateFlow(prefs.getBoolean("dock_labels", true))
     val motion = MutableStateFlow(prefs.getString("motion", "full") ?: "full")
+    /** Fonte do monitoramento: "nova" (Aurora) ou "dashlaunch" (tempbcast). */
+    val sourceMethod = MutableStateFlow(prefs.getString("source_method", "nova") ?: "nova")
     /** Alvos definidos pelo usuário, em °C: "CPU=65.0,GPU=80.0". */
     val targets = MutableStateFlow(prefs.getString("sensor_targets", "") ?: "")
     val unit = MutableStateFlow(prefs.getString("unit", "c") ?: "c")
@@ -60,6 +62,11 @@ class UiSettings(context: Context) {
     fun setMotion(value: String) {
         prefs.edit().putString("motion", value).apply()
         motion.value = value
+    }
+
+    fun setSourceMethod(value: String) {
+        prefs.edit().putString("source_method", value).apply()
+        sourceMethod.value = value
     }
 
 

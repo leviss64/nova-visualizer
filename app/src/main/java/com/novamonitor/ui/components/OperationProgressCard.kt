@@ -55,7 +55,7 @@ fun OperationProgressCard(
                             R.string.transfer_progress,
                             (progress.doneBytes * 100 / progress.totalBytes).toInt(),
                         ),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
                     )
                 }
             }

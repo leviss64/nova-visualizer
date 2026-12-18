@@ -68,6 +68,7 @@ import com.novamonitor.ui.components.TempGauge
 @Composable
 fun BackupScreen(vm: NovaViewModel) {
     val conn by vm.conn.collectAsStateWithLifecycle()
+    val sourceMethod by vm.sourceMethod.collectAsStateWithLifecycle()
     val profiles by vm.profiles.collectAsStateWithLifecycle()
     val backups by vm.backups.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
@@ -101,8 +102,8 @@ fun BackupScreen(vm: NovaViewModel) {
                 if (conn.busy) BusyIndicator(Modifier.size(24.dp))
             }
         }
-        if (conn.ftpPaused) {
-            item { InfoBanner(stringResource(R.string.files_game_running)) }
+        if (sourceMethod == "dashlaunch") {
+            item { InfoBanner(stringResource(R.string.ftp_unavailable_dashlaunch)) }
         }
         error?.let { message ->
             item {
@@ -205,7 +206,7 @@ fun BackupScreen(vm: NovaViewModel) {
 @Composable
 private fun SaveFolderCard(folder: String?, onChoose: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
     ) {
